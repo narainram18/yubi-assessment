@@ -38,5 +38,3 @@ make test
 
 - [config/calendars/in_holidays.csv](config/calendars/in_holidays.csv) is a **sample** Indian fixed-income holiday calendar (weekends + labelled national holidays), fully data-driven via [config/conventions.yaml](config/conventions.yaml).
 - [data/oracle/](data/oracle/) stores QuantLib-generated JSON fixtures (created locally via `scripts/gen_oracle.py`) and Excel/LibreOffice hand-check cases (`excel_check_cases.csv`) so the Docker test suite verifies oracle parity without installing QuantLib in the container.
-
-See [YUBI_PLAN.md](YUBI_PLAN.md) for the complete specification and phase plan.

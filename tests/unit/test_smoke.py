@@ -1,4 +1,4 @@
-"""Phase 0 smoke tests verifying package wiring, typed errors, and conventions registry."""
+"""Smoke tests verifying package exports, typed errors, and conventions registry."""
 
 from __future__ import annotations
 
@@ -21,13 +21,14 @@ from yubiprice import (
     YubiPriceError,
     __version__,
 )
-from yubiprice.cli import main as cli_main
+from yubiprice.config import load_registry
 
 
-def test_package_version_and_cli_smoke() -> None:
-    """Package version is set and CLI entry point exits cleanly."""
+def test_package_version_and_registry_smoke() -> None:
+    """Package version is set and default conventions registry loads cleanly."""
     assert __version__ == "0.1.0"
-    assert cli_main([]) == 0
+    reg = load_registry()
+    assert reg.defaults.day_count in reg.day_counts
 
 
 def test_typed_exception_hierarchy_and_diagnostics() -> None:

@@ -1,6 +1,6 @@
 # AI Assistance Audit Log
 
-This file records genuine AI mistakes, wrong assumptions, bugs, and corrections live as they occur during development (per [YUBI_PLAN.md](YUBI_PLAN.md) Section 12).
+This file records genuine AI mistakes, wrong assumptions, bugs, and corrections live as they occur during development.
 
 ### 2026-12-03 18:53  ACT/ACT ICMA explicit reference-period check dropped non-EOM single periods
 - What the AI produced: In `src/yubiprice/daycount.py` (`_year_frac_act_act_icma`), an equality check (`ref_end in (_shift_months(ref_start, step_months, ...))` and `ref_start in (_shift_months(ref_end, -step_months, ...))`) tried to decide whether `(ref_start, ref_end)` represented a single coupon period.

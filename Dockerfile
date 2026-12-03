@@ -12,9 +12,7 @@ RUN pip install --no-cache-dir --require-hashes --no-deps -r /app/requirements-t
 COPY config /app/config
 COPY data /app/data
 COPY src /app/src
-COPY ui /app/ui
-COPY benchmarks /app/benchmarks
 COPY tests /app/tests
-COPY pyproject.toml README.md SUBMISSION.md YUBI_PLAN.md /app/
+COPY pyproject.toml README.md SUBMISSION.md /app/
 
 CMD ["python", "-m", "pytest", "-m", "not oracle_live and not slow"]

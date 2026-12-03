@@ -33,5 +33,16 @@ Thumbs.db
 .antigravity/
 .agent/
 
-# Challenge assignment prompt PDF (keep repo self-contained)
-VIT X Yubi Assignment*.pdf
+# Working plans, scratch notes, PDFs, and raw/generated artifacts
+YUBI_PLAN.md
+PLAN.md
+notes/
+scratch/
+tmp/
+prompts/
+*.pdf
+benchmarks/results/raw/
+data/sample/generated/
+*.parquet
+*.pkl
+*.sqlite

@@ -14,10 +14,10 @@ test:
 	$(PY) -m pytest
 
 bench:
-	$(PY) benchmarks/run_bench.py
+	@echo "Benchmarks will be added in Phase 8."
 
 lint:
-	$(PY) -m ruff check src tests benchmarks scripts
+	$(PY) -m ruff check src tests scripts
 	$(PY) -m mypy src
 
 wordcount:
