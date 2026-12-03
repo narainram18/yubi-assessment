@@ -5,11 +5,11 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from yubiprice.instruments import BondTermSheet
-from yubiprice.reference.engine import DiscountingMethod, price_bond
+from yubiprice.reference.engine import DiscountingMethod, build_pricing_terms, price_bond
 from yubiprice.risk import bump_dv01, compute_risk
 from yubiprice.yield_solver import yield_from_price
 
@@ -67,6 +67,10 @@ def test_invariant_i1_yield_price_round_trip(
     if settlement >= maturity:
         settlement = maturity - dt.timedelta(days=1)
 
+    terms = build_pricing_terms(bond, settlement)
+    # Exclude 30/360 degenerate day-30 -> day-31 zero remaining day-count where P(y) is constant.
+    assume(terms.exponents[-1] > Decimal(0))
+
     quote = price_bond(bond, settlement, yld)
     solved = yield_from_price(bond, settlement, quote.clean_price, price_type="clean")
     assert abs(solved.yield_rate - yld) < Decimal("1e-10")
@@ -110,6 +114,9 @@ def test_invariant_i2_price_strictly_decreasing_in_yield(
     settlement = issue + dt.timedelta(days=int(tenure_days * settle_frac))
     if settlement >= maturity:
         settlement = maturity - dt.timedelta(days=1)
+
+    terms = build_pricing_terms(bond, settlement)
+    assume(terms.exponents[-1] > Decimal(0))
 
     y1 = Decimal(y1_bps) / Decimal("10000")
     y2 = Decimal(y1_bps + delta_bps) / Decimal("10000")

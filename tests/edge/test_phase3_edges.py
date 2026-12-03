@@ -86,3 +86,24 @@ def test_price_near_zero_and_unreachable_prices_and_diagnostics() -> None:
 
     with pytest.raises(InvalidPriceOrYield):
         yield_from_price(bond, settle, Decimal("NaN"), price_type="clean")
+
+
+@pytest.mark.parametrize("dc", ["30/360 US", "30E/360"])
+def test_30_360_day30_to_day31_zero_exponent_raises_non_convergence(dc: str) -> None:
+    """Under 30/360, settling on 30th before maturity on 31st gives 0 remaining days."""
+    bond = BondTermSheet(
+        bond_id="DAY30_31",
+        bond_type="fixed_bullet",
+        face_value=Decimal("1000"),
+        coupon_rate=Decimal("0.05"),
+        issue_date=dt.date(2024, 10, 2),
+        maturity_date=dt.date(2025, 3, 31),
+        frequency=2,
+        day_count=dc,
+        business_day_convention="Unadjusted",
+        calendar="NONE",
+    )
+    settle = dt.date(2025, 3, 30)
+    q = price_bond(bond, settle, Decimal("0.07"))
+    with pytest.raises(NonConvergence):
+        yield_from_price(bond, settle, q.clean_price, price_type="clean")

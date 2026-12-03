@@ -189,6 +189,12 @@ def yield_from_price(
                 iterations=0,
                 residual=target_price,
             )
+        if all(exp <= 0 for exp in terms.exponents):
+            raise NonConvergence(
+                "Discount exponents are all zero under active day-count; yield is unidentifiable",
+                iterations=0,
+                residual=target_price,
+            )
 
         target_dirty = (
             target_price + terms.accrued_interest if price_type == "clean" else target_price
