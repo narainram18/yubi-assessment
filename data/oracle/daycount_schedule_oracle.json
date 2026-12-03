@@ -1,0 +1,1228 @@
+{
+  "metadata": {
+    "generator": "scripts/gen_oracle.py",
+    "quantlib_version": "1.44",
+    "calendar_source": "config/calendars/in_holidays.csv (SAMPLE DATA)",
+    "holidays_loaded": [
+      "2024-01-26",
+      "2024-03-08",
+      "2024-03-25",
+      "2024-03-29",
+      "2024-04-11",
+      "2024-04-14",
+      "2024-04-17",
+      "2024-05-01",
+      "2024-08-15",
+      "2024-10-02",
+      "2024-11-01",
+      "2024-11-15",
+      "2024-12-25",
+      "2025-01-26",
+      "2025-02-26",
+      "2025-03-14",
+      "2025-03-31",
+      "2025-04-10",
+      "2025-04-14",
+      "2025-04-18",
+      "2025-05-01",
+      "2025-08-15",
+      "2025-08-27",
+      "2025-10-02",
+      "2025-10-21",
+      "2025-10-22",
+      "2025-11-05",
+      "2025-12-25",
+      "2026-01-26",
+      "2026-03-03",
+      "2026-03-26",
+      "2026-03-31",
+      "2026-04-03",
+      "2026-04-14",
+      "2026-05-01",
+      "2026-08-15",
+      "2026-09-14",
+      "2026-10-02",
+      "2026-10-20",
+      "2026-11-08",
+      "2026-12-25",
+      "2027-01-26",
+      "2027-03-22",
+      "2027-03-26",
+      "2027-04-14",
+      "2027-05-01",
+      "2027-08-15",
+      "2027-10-02",
+      "2027-12-25"
+    ],
+    "excel_verified": false
+  },
+  "day_count_cases": [
+    {
+      "id": "regular_semi__30/360 US",
+      "convention": "30/360 US",
+      "start": "2025-01-15",
+      "end": "2025-07-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.5
+    },
+    {
+      "id": "regular_semi__30E/360",
+      "convention": "30E/360",
+      "start": "2025-01-15",
+      "end": "2025-07-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.5
+    },
+    {
+      "id": "regular_semi__ACT/360",
+      "convention": "ACT/360",
+      "start": "2025-01-15",
+      "end": "2025-07-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.5027777777777778
+    },
+    {
+      "id": "regular_semi__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2025-01-15",
+      "end": "2025-07-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.4958904109589041
+    },
+    {
+      "id": "regular_semi__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2025-01-15",
+      "end": "2025-07-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.4958904109589042
+    },
+    {
+      "id": "regular_semi__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2025-01-15",
+      "end": "2025-07-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.5
+    },
+    {
+      "id": "partial_semi__30/360 US",
+      "convention": "30/360 US",
+      "start": "2025-01-15",
+      "end": "2025-04-10",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.2361111111111111
+    },
+    {
+      "id": "partial_semi__30E/360",
+      "convention": "30E/360",
+      "start": "2025-01-15",
+      "end": "2025-04-10",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.2361111111111111
+    },
+    {
+      "id": "partial_semi__ACT/360",
+      "convention": "ACT/360",
+      "start": "2025-01-15",
+      "end": "2025-04-10",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.2361111111111111
+    },
+    {
+      "id": "partial_semi__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2025-01-15",
+      "end": "2025-04-10",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.2328767123287671
+    },
+    {
+      "id": "partial_semi__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2025-01-15",
+      "end": "2025-04-10",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.23287671232876717
+    },
+    {
+      "id": "partial_semi__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2025-01-15",
+      "end": "2025-04-10",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.23480662983425415
+    },
+    {
+      "id": "leap_full_year__30/360 US",
+      "convention": "30/360 US",
+      "start": "2024-01-01",
+      "end": "2025-01-01",
+      "ref_start": "2024-01-01",
+      "ref_end": "2025-01-01",
+      "frequency": 1,
+      "year_fraction": 1.0
+    },
+    {
+      "id": "leap_full_year__30E/360",
+      "convention": "30E/360",
+      "start": "2024-01-01",
+      "end": "2025-01-01",
+      "ref_start": "2024-01-01",
+      "ref_end": "2025-01-01",
+      "frequency": 1,
+      "year_fraction": 1.0
+    },
+    {
+      "id": "leap_full_year__ACT/360",
+      "convention": "ACT/360",
+      "start": "2024-01-01",
+      "end": "2025-01-01",
+      "ref_start": "2024-01-01",
+      "ref_end": "2025-01-01",
+      "frequency": 1,
+      "year_fraction": 1.0166666666666666
+    },
+    {
+      "id": "leap_full_year__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2024-01-01",
+      "end": "2025-01-01",
+      "ref_start": "2024-01-01",
+      "ref_end": "2025-01-01",
+      "frequency": 1,
+      "year_fraction": 1.0027397260273974
+    },
+    {
+      "id": "leap_full_year__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2024-01-01",
+      "end": "2025-01-01",
+      "ref_start": "2024-01-01",
+      "ref_end": "2025-01-01",
+      "frequency": 1,
+      "year_fraction": 1.0
+    },
+    {
+      "id": "leap_full_year__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2024-01-01",
+      "end": "2025-01-01",
+      "ref_start": "2024-01-01",
+      "ref_end": "2025-01-01",
+      "frequency": 1,
+      "year_fraction": 1.0
+    },
+    {
+      "id": "leap_cross_midyear__30/360 US",
+      "convention": "30/360 US",
+      "start": "2024-07-01",
+      "end": "2025-07-01",
+      "ref_start": "2024-07-01",
+      "ref_end": "2025-07-01",
+      "frequency": 1,
+      "year_fraction": 1.0
+    },
+    {
+      "id": "leap_cross_midyear__30E/360",
+      "convention": "30E/360",
+      "start": "2024-07-01",
+      "end": "2025-07-01",
+      "ref_start": "2024-07-01",
+      "ref_end": "2025-07-01",
+      "frequency": 1,
+      "year_fraction": 1.0
+    },
+    {
+      "id": "leap_cross_midyear__ACT/360",
+      "convention": "ACT/360",
+      "start": "2024-07-01",
+      "end": "2025-07-01",
+      "ref_start": "2024-07-01",
+      "ref_end": "2025-07-01",
+      "frequency": 1,
+      "year_fraction": 1.0138888888888888
+    },
+    {
+      "id": "leap_cross_midyear__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2024-07-01",
+      "end": "2025-07-01",
+      "ref_start": "2024-07-01",
+      "ref_end": "2025-07-01",
+      "frequency": 1,
+      "year_fraction": 1.0
+    },
+    {
+      "id": "leap_cross_midyear__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2024-07-01",
+      "end": "2025-07-01",
+      "ref_start": "2024-07-01",
+      "ref_end": "2025-07-01",
+      "frequency": 1,
+      "year_fraction": 0.9986226513960625
+    },
+    {
+      "id": "leap_cross_midyear__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2024-07-01",
+      "end": "2025-07-01",
+      "ref_start": "2024-07-01",
+      "ref_end": "2025-07-01",
+      "frequency": 1,
+      "year_fraction": 1.0
+    },
+    {
+      "id": "feb28_to_mar31_nonleap__30/360 US",
+      "convention": "30/360 US",
+      "start": "2023-02-28",
+      "end": "2023-03-31",
+      "ref_start": "2023-02-28",
+      "ref_end": "2023-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08333333333333333
+    },
+    {
+      "id": "feb28_to_mar31_nonleap__30E/360",
+      "convention": "30E/360",
+      "start": "2023-02-28",
+      "end": "2023-03-31",
+      "ref_start": "2023-02-28",
+      "ref_end": "2023-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08888888888888889
+    },
+    {
+      "id": "feb28_to_mar31_nonleap__ACT/360",
+      "convention": "ACT/360",
+      "start": "2023-02-28",
+      "end": "2023-03-31",
+      "ref_start": "2023-02-28",
+      "ref_end": "2023-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08611111111111111
+    },
+    {
+      "id": "feb28_to_mar31_nonleap__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2023-02-28",
+      "end": "2023-03-31",
+      "ref_start": "2023-02-28",
+      "ref_end": "2023-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08493150684931507
+    },
+    {
+      "id": "feb28_to_mar31_nonleap__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2023-02-28",
+      "end": "2023-03-31",
+      "ref_start": "2023-02-28",
+      "ref_end": "2023-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08493150684931505
+    },
+    {
+      "id": "feb28_to_mar31_nonleap__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2023-02-28",
+      "end": "2023-03-31",
+      "ref_start": "2023-02-28",
+      "ref_end": "2023-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08333333333333333
+    },
+    {
+      "id": "feb29_to_mar31_leap__30/360 US",
+      "convention": "30/360 US",
+      "start": "2024-02-29",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08333333333333333
+    },
+    {
+      "id": "feb29_to_mar31_leap__30E/360",
+      "convention": "30E/360",
+      "start": "2024-02-29",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08611111111111111
+    },
+    {
+      "id": "feb29_to_mar31_leap__ACT/360",
+      "convention": "ACT/360",
+      "start": "2024-02-29",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08611111111111111
+    },
+    {
+      "id": "feb29_to_mar31_leap__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2024-02-29",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08493150684931507
+    },
+    {
+      "id": "feb29_to_mar31_leap__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2024-02-29",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.0846994535519126
+    },
+    {
+      "id": "feb29_to_mar31_leap__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2024-02-29",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08072916666666666
+    },
+    {
+      "id": "feb28_to_mar31_leap_noneom__30/360 US",
+      "convention": "30/360 US",
+      "start": "2024-02-28",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.09166666666666666
+    },
+    {
+      "id": "feb28_to_mar31_leap_noneom__30E/360",
+      "convention": "30E/360",
+      "start": "2024-02-28",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08888888888888889
+    },
+    {
+      "id": "feb28_to_mar31_leap_noneom__ACT/360",
+      "convention": "ACT/360",
+      "start": "2024-02-28",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08888888888888889
+    },
+    {
+      "id": "feb28_to_mar31_leap_noneom__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2024-02-28",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08767123287671233
+    },
+    {
+      "id": "feb28_to_mar31_leap_noneom__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2024-02-28",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08743169398907108
+    },
+    {
+      "id": "feb28_to_mar31_leap_noneom__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2024-02-28",
+      "end": "2024-03-31",
+      "ref_start": "2024-02-28",
+      "ref_end": "2024-03-31",
+      "frequency": 12,
+      "year_fraction": 0.08333333333333333
+    },
+    {
+      "id": "jan31_to_feb28_nonleap__30/360 US",
+      "convention": "30/360 US",
+      "start": "2023-01-31",
+      "end": "2023-02-28",
+      "ref_start": "2023-01-31",
+      "ref_end": "2023-02-28",
+      "frequency": 12,
+      "year_fraction": 0.07777777777777778
+    },
+    {
+      "id": "jan31_to_feb28_nonleap__30E/360",
+      "convention": "30E/360",
+      "start": "2023-01-31",
+      "end": "2023-02-28",
+      "ref_start": "2023-01-31",
+      "ref_end": "2023-02-28",
+      "frequency": 12,
+      "year_fraction": 0.07777777777777778
+    },
+    {
+      "id": "jan31_to_feb28_nonleap__ACT/360",
+      "convention": "ACT/360",
+      "start": "2023-01-31",
+      "end": "2023-02-28",
+      "ref_start": "2023-01-31",
+      "ref_end": "2023-02-28",
+      "frequency": 12,
+      "year_fraction": 0.07777777777777778
+    },
+    {
+      "id": "jan31_to_feb28_nonleap__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2023-01-31",
+      "end": "2023-02-28",
+      "ref_start": "2023-01-31",
+      "ref_end": "2023-02-28",
+      "frequency": 12,
+      "year_fraction": 0.07671232876712329
+    },
+    {
+      "id": "jan31_to_feb28_nonleap__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2023-01-31",
+      "end": "2023-02-28",
+      "ref_start": "2023-01-31",
+      "ref_end": "2023-02-28",
+      "frequency": 12,
+      "year_fraction": 0.0767123287671233
+    },
+    {
+      "id": "jan31_to_feb28_nonleap__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2023-01-31",
+      "end": "2023-02-28",
+      "ref_start": "2023-01-31",
+      "ref_end": "2023-02-28",
+      "frequency": 12,
+      "year_fraction": 0.08333333333333333
+    },
+    {
+      "id": "jan31_to_feb29_leap__30/360 US",
+      "convention": "30/360 US",
+      "start": "2024-01-31",
+      "end": "2024-02-29",
+      "ref_start": "2024-01-31",
+      "ref_end": "2024-02-29",
+      "frequency": 12,
+      "year_fraction": 0.08055555555555556
+    },
+    {
+      "id": "jan31_to_feb29_leap__30E/360",
+      "convention": "30E/360",
+      "start": "2024-01-31",
+      "end": "2024-02-29",
+      "ref_start": "2024-01-31",
+      "ref_end": "2024-02-29",
+      "frequency": 12,
+      "year_fraction": 0.08055555555555556
+    },
+    {
+      "id": "jan31_to_feb29_leap__ACT/360",
+      "convention": "ACT/360",
+      "start": "2024-01-31",
+      "end": "2024-02-29",
+      "ref_start": "2024-01-31",
+      "ref_end": "2024-02-29",
+      "frequency": 12,
+      "year_fraction": 0.08055555555555556
+    },
+    {
+      "id": "jan31_to_feb29_leap__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2024-01-31",
+      "end": "2024-02-29",
+      "ref_start": "2024-01-31",
+      "ref_end": "2024-02-29",
+      "frequency": 12,
+      "year_fraction": 0.07945205479452055
+    },
+    {
+      "id": "jan31_to_feb29_leap__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2024-01-31",
+      "end": "2024-02-29",
+      "ref_start": "2024-01-31",
+      "ref_end": "2024-02-29",
+      "frequency": 12,
+      "year_fraction": 0.07923497267759566
+    },
+    {
+      "id": "jan31_to_feb29_leap__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2024-01-31",
+      "end": "2024-02-29",
+      "ref_start": "2024-01-31",
+      "ref_end": "2024-02-29",
+      "frequency": 12,
+      "year_fraction": 0.08333333333333333
+    },
+    {
+      "id": "day31_to_day31__30/360 US",
+      "convention": "30/360 US",
+      "start": "2025-01-31",
+      "end": "2025-07-31",
+      "ref_start": "2025-01-31",
+      "ref_end": "2025-07-31",
+      "frequency": 2,
+      "year_fraction": 0.5
+    },
+    {
+      "id": "day31_to_day31__30E/360",
+      "convention": "30E/360",
+      "start": "2025-01-31",
+      "end": "2025-07-31",
+      "ref_start": "2025-01-31",
+      "ref_end": "2025-07-31",
+      "frequency": 2,
+      "year_fraction": 0.5
+    },
+    {
+      "id": "day31_to_day31__ACT/360",
+      "convention": "ACT/360",
+      "start": "2025-01-31",
+      "end": "2025-07-31",
+      "ref_start": "2025-01-31",
+      "ref_end": "2025-07-31",
+      "frequency": 2,
+      "year_fraction": 0.5027777777777778
+    },
+    {
+      "id": "day31_to_day31__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2025-01-31",
+      "end": "2025-07-31",
+      "ref_start": "2025-01-31",
+      "ref_end": "2025-07-31",
+      "frequency": 2,
+      "year_fraction": 0.4958904109589041
+    },
+    {
+      "id": "day31_to_day31__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2025-01-31",
+      "end": "2025-07-31",
+      "ref_start": "2025-01-31",
+      "ref_end": "2025-07-31",
+      "frequency": 2,
+      "year_fraction": 0.49589041095890407
+    },
+    {
+      "id": "day31_to_day31__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2025-01-31",
+      "end": "2025-07-31",
+      "ref_start": "2025-01-31",
+      "ref_end": "2025-07-31",
+      "frequency": 2,
+      "year_fraction": 0.5
+    },
+    {
+      "id": "zero_length__30/360 US",
+      "convention": "30/360 US",
+      "start": "2025-06-15",
+      "end": "2025-06-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.0
+    },
+    {
+      "id": "zero_length__30E/360",
+      "convention": "30E/360",
+      "start": "2025-06-15",
+      "end": "2025-06-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.0
+    },
+    {
+      "id": "zero_length__ACT/360",
+      "convention": "ACT/360",
+      "start": "2025-06-15",
+      "end": "2025-06-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.0
+    },
+    {
+      "id": "zero_length__ACT/365F",
+      "convention": "ACT/365F",
+      "start": "2025-06-15",
+      "end": "2025-06-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.0
+    },
+    {
+      "id": "zero_length__ACT/ACT ISDA",
+      "convention": "ACT/ACT ISDA",
+      "start": "2025-06-15",
+      "end": "2025-06-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.0
+    },
+    {
+      "id": "zero_length__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2025-06-15",
+      "end": "2025-06-15",
+      "ref_start": "2025-01-15",
+      "ref_end": "2025-07-15",
+      "frequency": 2,
+      "year_fraction": 0.0
+    },
+    {
+      "id": "icma_short_stub__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2024-03-15",
+      "end": "2024-07-15",
+      "issue_date": "2024-03-15",
+      "maturity_date": "2025-07-15",
+      "first_coupon_date": "2024-07-15",
+      "frequency": 2,
+      "year_fraction": 0.33516483516483514
+    },
+    {
+      "id": "icma_long_stub__ACT/ACT ICMA",
+      "convention": "ACT/ACT ICMA",
+      "start": "2024-01-15",
+      "end": "2024-10-15",
+      "issue_date": "2024-01-15",
+      "maturity_date": "2025-10-15",
+      "first_coupon_date": "2024-10-15",
+      "frequency": 2,
+      "year_fraction": 0.7486338797814207
+    }
+  ],
+  "bdc_cases": [
+    {
+      "date": "2025-01-26",
+      "calendar": "IN",
+      "bdc": "Following",
+      "adjusted_date": "2025-01-27"
+    },
+    {
+      "date": "2025-01-26",
+      "calendar": "IN",
+      "bdc": "Modified Following",
+      "adjusted_date": "2025-01-27"
+    },
+    {
+      "date": "2025-01-26",
+      "calendar": "IN",
+      "bdc": "Preceding",
+      "adjusted_date": "2025-01-24"
+    },
+    {
+      "date": "2025-01-26",
+      "calendar": "IN",
+      "bdc": "Unadjusted",
+      "adjusted_date": "2025-01-26"
+    },
+    {
+      "date": "2025-03-14",
+      "calendar": "IN",
+      "bdc": "Following",
+      "adjusted_date": "2025-03-17"
+    },
+    {
+      "date": "2025-03-14",
+      "calendar": "IN",
+      "bdc": "Modified Following",
+      "adjusted_date": "2025-03-17"
+    },
+    {
+      "date": "2025-03-14",
+      "calendar": "IN",
+      "bdc": "Preceding",
+      "adjusted_date": "2025-03-13"
+    },
+    {
+      "date": "2025-03-14",
+      "calendar": "IN",
+      "bdc": "Unadjusted",
+      "adjusted_date": "2025-03-14"
+    },
+    {
+      "date": "2025-05-31",
+      "calendar": "IN",
+      "bdc": "Following",
+      "adjusted_date": "2025-06-02"
+    },
+    {
+      "date": "2025-05-31",
+      "calendar": "IN",
+      "bdc": "Modified Following",
+      "adjusted_date": "2025-05-30"
+    },
+    {
+      "date": "2025-05-31",
+      "calendar": "IN",
+      "bdc": "Preceding",
+      "adjusted_date": "2025-05-30"
+    },
+    {
+      "date": "2025-05-31",
+      "calendar": "IN",
+      "bdc": "Unadjusted",
+      "adjusted_date": "2025-05-31"
+    },
+    {
+      "date": "2026-03-31",
+      "calendar": "IN",
+      "bdc": "Following",
+      "adjusted_date": "2026-04-01"
+    },
+    {
+      "date": "2026-03-31",
+      "calendar": "IN",
+      "bdc": "Modified Following",
+      "adjusted_date": "2026-03-30"
+    },
+    {
+      "date": "2026-03-31",
+      "calendar": "IN",
+      "bdc": "Preceding",
+      "adjusted_date": "2026-03-30"
+    },
+    {
+      "date": "2026-03-31",
+      "calendar": "IN",
+      "bdc": "Unadjusted",
+      "adjusted_date": "2026-03-31"
+    },
+    {
+      "date": "2026-08-15",
+      "calendar": "IN",
+      "bdc": "Following",
+      "adjusted_date": "2026-08-17"
+    },
+    {
+      "date": "2026-08-15",
+      "calendar": "IN",
+      "bdc": "Modified Following",
+      "adjusted_date": "2026-08-17"
+    },
+    {
+      "date": "2026-08-15",
+      "calendar": "IN",
+      "bdc": "Preceding",
+      "adjusted_date": "2026-08-14"
+    },
+    {
+      "date": "2026-08-15",
+      "calendar": "IN",
+      "bdc": "Unadjusted",
+      "adjusted_date": "2026-08-15"
+    },
+    {
+      "date": "2026-10-02",
+      "calendar": "IN",
+      "bdc": "Following",
+      "adjusted_date": "2026-10-05"
+    },
+    {
+      "date": "2026-10-02",
+      "calendar": "IN",
+      "bdc": "Modified Following",
+      "adjusted_date": "2026-10-05"
+    },
+    {
+      "date": "2026-10-02",
+      "calendar": "IN",
+      "bdc": "Preceding",
+      "adjusted_date": "2026-10-01"
+    },
+    {
+      "date": "2026-10-02",
+      "calendar": "IN",
+      "bdc": "Unadjusted",
+      "adjusted_date": "2026-10-02"
+    },
+    {
+      "date": "2026-10-20",
+      "calendar": "IN",
+      "bdc": "Following",
+      "adjusted_date": "2026-10-21"
+    },
+    {
+      "date": "2026-10-20",
+      "calendar": "IN",
+      "bdc": "Modified Following",
+      "adjusted_date": "2026-10-21"
+    },
+    {
+      "date": "2026-10-20",
+      "calendar": "IN",
+      "bdc": "Preceding",
+      "adjusted_date": "2026-10-19"
+    },
+    {
+      "date": "2026-10-20",
+      "calendar": "IN",
+      "bdc": "Unadjusted",
+      "adjusted_date": "2026-10-20"
+    }
+  ],
+  "schedule_cases": [
+    {
+      "id": "regular_semi_in",
+      "issue_date": "2024-08-15",
+      "maturity_date": "2026-08-15",
+      "frequency": 2,
+      "bdc": "Modified Following",
+      "calendar": "IN",
+      "eom": true,
+      "first_coupon_date": null,
+      "accrual_dates": [
+        "2024-08-15",
+        "2025-02-15",
+        "2025-08-15",
+        "2026-02-15",
+        "2026-08-15"
+      ],
+      "payment_dates": [
+        "2025-02-17",
+        "2025-08-18",
+        "2026-02-16",
+        "2026-08-17"
+      ]
+    },
+    {
+      "id": "eom_feb28_quarterly",
+      "issue_date": "2023-02-28",
+      "maturity_date": "2025-02-28",
+      "frequency": 4,
+      "bdc": "Following",
+      "calendar": "IN",
+      "eom": true,
+      "first_coupon_date": null,
+      "accrual_dates": [
+        "2023-02-28",
+        "2023-05-31",
+        "2023-08-31",
+        "2023-11-30",
+        "2024-02-29",
+        "2024-05-31",
+        "2024-08-31",
+        "2024-11-30",
+        "2025-02-28"
+      ],
+      "payment_dates": [
+        "2023-05-31",
+        "2023-08-31",
+        "2023-11-30",
+        "2024-02-29",
+        "2024-05-31",
+        "2024-09-02",
+        "2024-12-02",
+        "2025-02-28"
+      ]
+    },
+    {
+      "id": "eom_jan31_monthly",
+      "issue_date": "2024-01-31",
+      "maturity_date": "2024-07-31",
+      "frequency": 12,
+      "bdc": "Modified Following",
+      "calendar": "NONE",
+      "eom": true,
+      "first_coupon_date": null,
+      "accrual_dates": [
+        "2024-01-31",
+        "2024-02-29",
+        "2024-03-31",
+        "2024-04-30",
+        "2024-05-31",
+        "2024-06-30",
+        "2024-07-31"
+      ],
+      "payment_dates": [
+        "2024-02-29",
+        "2024-03-31",
+        "2024-04-30",
+        "2024-05-31",
+        "2024-06-30",
+        "2024-07-31"
+      ]
+    },
+    {
+      "id": "short_first_stub",
+      "issue_date": "2024-03-15",
+      "maturity_date": "2026-07-15",
+      "frequency": 2,
+      "bdc": "Modified Following",
+      "calendar": "IN",
+      "eom": false,
+      "first_coupon_date": "2024-07-15",
+      "accrual_dates": [
+        "2024-03-15",
+        "2024-07-15",
+        "2025-01-15",
+        "2025-07-15",
+        "2026-01-15",
+        "2026-07-15"
+      ],
+      "payment_dates": [
+        "2024-07-15",
+        "2025-01-15",
+        "2025-07-15",
+        "2026-01-15",
+        "2026-07-15"
+      ]
+    },
+    {
+      "id": "long_first_stub",
+      "issue_date": "2024-01-15",
+      "maturity_date": "2026-10-15",
+      "frequency": 2,
+      "bdc": "Following",
+      "calendar": "IN",
+      "eom": false,
+      "first_coupon_date": "2024-10-15",
+      "accrual_dates": [
+        "2024-01-15",
+        "2024-10-15",
+        "2025-04-15",
+        "2025-10-15",
+        "2026-04-15",
+        "2026-10-15"
+      ],
+      "payment_dates": [
+        "2024-10-15",
+        "2025-04-15",
+        "2025-10-15",
+        "2026-04-15",
+        "2026-10-15"
+      ]
+    }
+  ],
+  "bond_cases": [
+    {
+      "case_id": "EX01",
+      "issue_date": "2024-01-15",
+      "settlement_date": "2025-04-10",
+      "maturity_date": "2029-01-15",
+      "coupon_rate": 0.075,
+      "yield_rate": 0.075,
+      "face_value": 100.0,
+      "frequency": 2,
+      "day_count": "ACT/ACT ICMA",
+      "excel_basis": 1,
+      "clean_price": 99.9828140800401,
+      "dirty_price": 101.743863803797,
+      "accrued_interest": 1.7610497237569023,
+      "macaulay_duration": 3.294143550123002,
+      "modified_duration": 3.1750781206004834,
+      "convexity": 12.522885412846358
+    },
+    {
+      "case_id": "EX02",
+      "issue_date": "2024-01-15",
+      "settlement_date": "2025-04-10",
+      "maturity_date": "2029-01-15",
+      "coupon_rate": 0.08,
+      "yield_rate": 0.065,
+      "face_value": 100.0,
+      "frequency": 2,
+      "day_count": "ACT/ACT ICMA",
+      "excel_basis": 1,
+      "clean_price": 104.92337287977314,
+      "dirty_price": 106.80182591844718,
+      "accrued_interest": 1.878453038674044,
+      "macaulay_duration": 3.2808857729959287,
+      "modified_duration": 3.1776133394633694,
+      "convexity": 12.573187284487783
+    },
+    {
+      "case_id": "EX03",
+      "issue_date": "2024-01-15",
+      "settlement_date": "2025-04-10",
+      "maturity_date": "2029-01-15",
+      "coupon_rate": 0.06,
+      "yield_rate": 0.085,
+      "face_value": 100.0,
+      "frequency": 2,
+      "day_count": "ACT/ACT ICMA",
+      "excel_basis": 1,
+      "clean_price": 92.07085401523952,
+      "dirty_price": 93.47969379424504,
+      "accrued_interest": 1.4088397790055216,
+      "macaulay_duration": 3.3597733910480585,
+      "modified_duration": 3.222804212036507,
+      "convexity": 12.736326804497974
+    },
+    {
+      "case_id": "EX04",
+      "issue_date": "2024-06-30",
+      "settlement_date": "2025-09-15",
+      "maturity_date": "2030-06-30",
+      "coupon_rate": 0.072,
+      "yield_rate": 0.07,
+      "face_value": 100.0,
+      "frequency": 2,
+      "day_count": "30/360 US",
+      "excel_basis": 0,
+      "clean_price": 100.7873824561651,
+      "dirty_price": 102.28738245616509,
+      "accrued_interest": 1.4999999999999902,
+      "macaulay_duration": 4.08152569059171,
+      "modified_duration": 3.9435030826973048,
+      "convexity": 19.139281261402328
+    },
+    {
+      "case_id": "EX05",
+      "issue_date": "2024-03-01",
+      "settlement_date": "2025-06-01",
+      "maturity_date": "2028-03-01",
+      "coupon_rate": 0.068,
+      "yield_rate": 0.074,
+      "face_value": 100.0,
+      "frequency": 4,
+      "day_count": "ACT/360",
+      "excel_basis": 2,
+      "clean_price": 98.49827354868661,
+      "dirty_price": 98.49827354868661,
+      "accrued_interest": 0.0,
+      "macaulay_duration": 2.5620763708248226,
+      "modified_duration": 2.515538901153483,
+      "convexity": 7.289937481414569
+    },
+    {
+      "case_id": "EX06",
+      "issue_date": "2024-05-15",
+      "settlement_date": "2025-08-20",
+      "maturity_date": "2031-05-15",
+      "coupon_rate": 0.085,
+      "yield_rate": 0.079,
+      "face_value": 100.0,
+      "frequency": 1,
+      "day_count": "ACT/365F",
+      "excel_basis": 3,
+      "clean_price": 102.62154176967333,
+      "dirty_price": 104.88044587926237,
+      "accrued_interest": 2.258904109589044,
+      "macaulay_duration": 4.692704912427569,
+      "modified_duration": 4.349124107903215,
+      "convexity": 25.402348109870367
+    },
+    {
+      "case_id": "EX07",
+      "issue_date": "2024-01-31",
+      "settlement_date": "2025-05-12",
+      "maturity_date": "2027-01-31",
+      "coupon_rate": 0.065,
+      "yield_rate": 0.06,
+      "face_value": 100.0,
+      "frequency": 2,
+      "day_count": "30E/360",
+      "excel_basis": 4,
+      "clean_price": 100.7924099139931,
+      "dirty_price": 102.63407658065977,
+      "accrued_interest": 1.8416666666666748,
+      "macaulay_duration": 1.62468590442896,
+      "modified_duration": 1.577364955756272,
+      "convexity": 3.347674272984805
+    },
+    {
+      "case_id": "EX08",
+      "issue_date": "2025-01-15",
+      "settlement_date": "2025-01-15",
+      "maturity_date": "2030-01-15",
+      "coupon_rate": 0.07,
+      "yield_rate": 0.07,
+      "face_value": 100.0,
+      "frequency": 2,
+      "day_count": "ACT/ACT ICMA",
+      "excel_basis": 1,
+      "clean_price": 100.0,
+      "dirty_price": 100.0,
+      "accrued_interest": 0.0,
+      "macaulay_duration": 4.303843254434092,
+      "modified_duration": 4.158302661288978,
+      "convexity": 20.959259789792522
+    },
+    {
+      "case_id": "EX09",
+      "issue_date": "2024-07-01",
+      "settlement_date": "2025-11-18",
+      "maturity_date": "2026-07-01",
+      "coupon_rate": 0.055,
+      "yield_rate": 0.062,
+      "face_value": 100.0,
+      "frequency": 2,
+      "day_count": "ACT/365F",
+      "excel_basis": 3,
+      "clean_price": 99.57540909384734,
+      "dirty_price": 101.68499813494323,
+      "accrued_interest": 2.109589041095883,
+      "macaulay_duration": 0.6030162749058274,
+      "modified_duration": 0.5848848447195223,
+      "convexity": 0.6318317364231918
+    },
+    {
+      "case_id": "EX10",
+      "issue_date": "2024-02-29",
+      "settlement_date": "2025-04-01",
+      "maturity_date": "2034-02-28",
+      "coupon_rate": 0.09,
+      "yield_rate": 0.075,
+      "face_value": 100.0,
+      "frequency": 1,
+      "day_count": "30/360 US",
+      "excel_basis": 0,
+      "clean_price": 109.47194918328678,
+      "dirty_price": 110.24694918328677,
+      "accrued_interest": 0.7749999999999924,
+      "macaulay_duration": 6.56111674026601,
+      "modified_duration": 6.103364409549777,
+      "convexity": 50.19590068641852
+    }
+  ]
+}
