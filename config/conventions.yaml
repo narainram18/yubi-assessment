@@ -1,0 +1,60 @@
+# Registry of market conventions for yubiprice.
+# All day-count, business-day, frequency, settlement, and rounding defaults live here.
+
+version: 1
+
+defaults:
+  day_count: "ACT/ACT ICMA"
+  business_day_convention: "Modified Following"
+  calendar: "IN"
+  frequency: "SEMI_ANNUAL"
+  settlement_lag_days: 1
+  end_of_month: true
+  decimal_precision: 50
+  rounding:
+    price_decimals: 4
+    consideration_decimals: 2
+    mode: "ROUND_HALF_UP"
+
+day_counts:
+  "30/360 US":
+    description: "US 30/360 Bond Basis (NASD/ISDA)"
+    year_basis: 360
+  "30E/360":
+    description: "European 30E/360 (Eurobond basis)"
+    year_basis: 360
+  "ACT/360":
+    description: "Actual/360 money market basis"
+    year_basis: 360
+  "ACT/365F":
+    description: "Actual/365 Fixed"
+    year_basis: 365
+  "ACT/ACT ISDA":
+    description: "Actual/Actual ISDA (split across calendar years)"
+    year_basis: null
+  "ACT/ACT ICMA":
+    description: "Actual/Actual ICMA (frequency-aware coupon period basis)"
+    year_basis: null
+
+business_day_conventions:
+  - "Following"
+  - "Modified Following"
+  - "Preceding"
+  - "Unadjusted"
+
+frequencies:
+  ANNUAL: 1
+  SEMI_ANNUAL: 2
+  QUARTERLY: 4
+  MONTHLY: 12
+
+calendars:
+  IN:
+    file: "calendars/in_holidays.csv"
+    weekend_days: [5, 6]  # Saturday=5, Sunday=6 (ISO weekday 0=Mon..6=Sun)
+  TARGET:
+    file: null
+    weekend_days: [5, 6]
+  NONE:
+    file: null
+    weekend_days: []
