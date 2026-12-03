@@ -16,6 +16,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Verified `AI` matches QuantLib to `< 1e-10` unconditionally, restricted strict `< 1e-10` QuantLib price parity to additive `(p, s, n)` triples (`YearFrac(p, s) + YearFrac(s, n) == YearFrac(p, n)`), and asserted bounded delta on non-additive `30/360 US` dates while keeping the specified `w = YearFrac(s, n) / YearFrac(p, n)` convention in `reference/engine.py`.
 - Regression test added: Updated `test_live_quantlib_bullet_price_parity` in `tests/parity/test_phase2_oracle.py`.
 
+### 2026-12-03 19:57  Hypothesis default 200ms deadline caused flaky cold-import failures under load
+- What the AI produced: Property tests in `tests/parity/test_phase1_oracle.py` and `tests/property/test_phase2_invariants.py` relied on Hypothesis's default `200ms` per-example deadline, and a chained PowerShell command committed `ci.yml` even though `make test` returned exit code 1.
+- Why it was wrong (root cause): First-example `import QuantLib` (`316ms`) and cold YAML/Decimal cache initialization (`268ms`) exceeded 200ms under Docker/CPU load while subsequent calls took `< 20ms`; additionally, PowerShell newlines continued executing `git commit` after `make test` failed because `$LASTEXITCODE` was not checked.
+- How it was detected (test / review / oracle mismatch): Observed `hypothesis.errors.DeadlineExceeded` in `make test` output during Part B verification.
+- Fix: Registered a global `yubiprice` Hypothesis profile with `deadline=None` in `tests/conftest.py` and enforced strict `$LASTEXITCODE` checks before committing.
+- Regression test added: Verified full `make test` and `make lint` pass deterministically under cold and warm runs.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:

@@ -6,6 +6,12 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from hypothesis import settings
+
+# Disable Hypothesis 200ms wall-clock deadline so cold imports (e.g. QuantLib)
+# and shared CI runners never fail spuriously on the first example.
+settings.register_profile("yubiprice", deadline=None)
+settings.load_profile("yubiprice")
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
