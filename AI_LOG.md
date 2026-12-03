@@ -23,6 +23,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Registered a global `yubiprice` Hypothesis profile with `deadline=None` in `tests/conftest.py` and enforced strict `$LASTEXITCODE` checks before committing.
 - Regression test added: Verified full `make test` and `make lint` pass deterministically under cold and warm runs.
 
+### 2026-12-03 20:10  30/360 day-30 to day-31 zero remaining exponent returned silent bogus yield 0.00
+- What the AI produced: `yield_from_price` in `src/yubiprice/yield_solver.py` attempted bracket finding even when all remaining discount exponents were `0`, returning `lo = 0.00` silently on a `30/360` bond settled on the 30th with maturity on the 31st.
+- Why it was wrong (root cause): Under `30/360 US` and `30E/360`, both day 30 and day 31 map to `30`, so `YearFrac(2025-03-30, 2025-03-31) == 0`. On the final coupon period, `P_dirty(y) = CF_1 / (1 + y/f)^0 = CF_1` is constant in `y`, making yield mathematically unidentifiable and causing `f(lo) == 0` to trigger an arbitrary root return while Hypothesis `I1`/`I2` failed whenever generated dates hit a 30th-to-31st final day.
+- How it was detected (test / review / oracle mismatch): GitHub Actions CI run `47128094977` failed in the Docker container step; reproduced analytically (`issue=2024-10-02, maturity=2025-03-31, settle=2025-03-30, 30E/360`).
+- Fix: Added an explicit guard in `yield_from_price` raising `NonConvergence` when `all(exp <= 0 for exp in terms.exponents)`, and guarded `I1`/`I2` Hypothesis property tests with `assume(terms.exponents[-1] > 0)`.
+- Regression test added: Added `test_30_360_day30_to_day31_zero_exponent_raises_non_convergence` in `tests/edge/test_phase3_edges.py`.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:
