@@ -59,3 +59,7 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 packages = ["yubiprice"]
+
+[[tool.mypy.overrides]]
+module = ["yaml"]
+ignore_missing_imports = true
