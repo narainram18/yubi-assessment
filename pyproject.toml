@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yubiprice"
+version = "0.1.0"
+description = "Deterministic, high-precision bond pricing engine for the Yubi Engineering Challenge (Problem 1)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.5.5",
+    "pydantic==2.14.3",
+    "PyYAML==6.0.3",
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest==9.2.0",
+    "hypothesis==6.170.15",
+    "pytest-benchmark==5.3.1",
+]
+dev = [
+    "pytest==9.2.0",
+    "hypothesis==6.170.15",
+    "pytest-benchmark==5.3.1",
+    "QuantLib==1.44",
+    "ruff==0.17.5",
+    "mypy==2.4.1",
+]
+
+[project.scripts]
+yubiprice = "yubiprice.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+markers = [
+    "oracle_live: optional live QuantLib comparison tests (skipped when QuantLib is absent)",
+    "slow: long-running stress or 100k parity tests",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "benchmarks", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["yubiprice"]
