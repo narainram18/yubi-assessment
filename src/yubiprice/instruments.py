@@ -15,11 +15,17 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
 from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import InvalidPriceOrYield, InvalidSchedule, InvalidTermSheet
+from yubiprice.errors import (
+    InvalidPriceOrYield,
+    InvalidSchedule,
+    InvalidTermSheet,
+    UnknownConvention,
+)
 from yubiprice.schedule import generate_schedule
 
 BondType = Literal["fixed_bullet", "zero_coupon", "amortizing"]
 StubChoice = Literal["short_first", "long_first"]
+DiscountingMethod = Literal["street_periodic", "yearfrac_compounded"]
 
 
 def _coerce_decimal(value: Any, *, field_name: str) -> Decimal:
@@ -91,7 +97,21 @@ class BondTermSheet(BaseModel):
     end_of_month: bool | None = None
     first_coupon_date: dt.date | None = None
     stub_type: StubChoice = "short_first"
+    discounting: DiscountingMethod | None = None
     amortization_schedule: tuple[PrincipalPayment, ...] | None = None
+
+    @field_validator("discounting", mode="before")
+    @classmethod
+    def _validate_discounting(cls, value: Any) -> DiscountingMethod | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise UnknownConvention(
+                f"Unknown discounting method: {value!r}",
+                context={"discounting": repr(value)},
+            )
+        load_registry().require_discounting(value)
+        return value  # type: ignore[return-value]
 
     @field_validator("face_value", mode="before")
     @classmethod
@@ -191,6 +211,21 @@ class BondTermSheet(BaseModel):
         reg = registry if registry is not None else load_registry()
         return reg.defaults.end_of_month if self.end_of_month is None else self.end_of_month
 
+    def resolved_discounting(
+        self,
+        registry: ConventionRegistry | None = None,
+        override: DiscountingMethod | None = None,
+    ) -> DiscountingMethod:
+        """Resolve discounting method via explicit override, term sheet, or registry default."""
+        reg = registry if registry is not None else load_registry()
+        candidate = (
+            override
+            if override is not None
+            else (self.discounting if self.discounting is not None else reg.defaults.discounting)
+        )
+        reg.require_discounting(candidate)
+        return candidate  # type: ignore[return-value]
+
     def validate_with_registry(self, registry: ConventionRegistry) -> None:
         """Validate conventions and amortization alignment against ``registry``."""
         freq = self.resolved_frequency(registry)
@@ -198,6 +233,7 @@ class BondTermSheet(BaseModel):
         bdc = self.resolved_bdc(registry)
         cal_name = self.resolved_calendar(registry)
         eom = self.resolved_eom(registry)
+        self.resolved_discounting(registry)
 
         if self.bond_type == "amortizing" and self.amortization_schedule is not None:
             sched = generate_schedule(

@@ -10,11 +10,16 @@ defaults:
   frequency: "SEMI_ANNUAL"
   settlement_lag_days: 1
   end_of_month: true
+  discounting: "street_periodic"
   decimal_precision: 50
   rounding:
     price_decimals: 4
     consideration_decimals: 2
     mode: "ROUND_HALF_UP"
+
+discounting_methods:
+  - "street_periodic"
+  - "yearfrac_compounded"
 
 day_counts:
   "30/360 US":

@@ -1,23 +1,36 @@
-"""Authoritative Decimal reference bond pricing engine (Phase 2).
+"""Authoritative Decimal reference bond pricing engine (Phase 2 & Phase 3).
 
 Implements exact arbitrary-precision ``decimal.Decimal`` pricing under the
 registry-configured context (default 50 significant digits, zero ``float``
-anywhere in the execution path):
+anywhere in the execution path).
 
-1. First-period accrual fraction under the active day-count:
-       ``w = YearFrac(s, n) / YearFrac(p, n)``  (with ``w = 1`` on coupon dates)
-2. Dirty price (periodic compounding ``f`` times per year):
-       ``P_dirty = sum_{k=1..N} CF_k / (1 + y / f)^(w + k - 1)``
-   For zero-coupon bonds (closed-form under the active day-count):
-       ``P_dirty = F / (1 + y / f)^(f * YearFrac(s, maturity))``
-3. Accrued interest (from previous coupon date ``p`` to settlement ``s``):
-       ``AI = OutstandingPrincipal_{p} * c * YearFrac(p, s)``
-4. Clean price:
-       ``P_clean = P_dirty - AI``  (exact ``dirty = clean + AI`` in Decimal)
+Two selectable discounting conventions (configured via ``config/conventions.yaml``,
+``BondTermSheet.discounting``, or per-request ``discounting`` parameter):
 
-Fractional exponents ``base ** exp`` are evaluated using ``ctx.power(base, exp)``
-(pure Decimal ``exp(exp * ln(base))`` at configured context precision). Integer
-exponents use exact ``Decimal`` integer power.
+1. ``street_periodic`` (default; matches Excel ``PRICE``):
+   - First-period accrual fraction under the active day-count:
+         ``w = YearFrac(s, n) / YearFrac(p, n)``  (with ``w = 1`` on coupon dates)
+   - Discount exponents ``e_k = w + k - 1`` (for remaining cash flows ``k = 1..N``)
+   - Time in years ``t_k = e_k / f``
+   - ``P_dirty = sum_{k=1..N} CF_k / (1 + y / f)^e_k``
+
+2. ``yearfrac_compounded`` (matches QuantLib ``FixedRateBond`` / ``CashFlows.npv``):
+   - First period time ``t_1 = YearFrac(p, n) - YearFrac(p, s)``
+   - Subsequent periods accumulate ``t_k = t_{k-1} + YearFrac(p_k, n_k)``
+   - Discount exponents ``e_k = f * t_k``
+   - ``P_dirty = sum_{k=1..N} CF_k / (1 + y / f)^e_k``
+
+For zero-coupon bonds, both conventions evaluate closed-form:
+    ``P_dirty = F / (1 + y / f)^(f * YearFrac(s, maturity))``
+
+Accrued interest (general convention):
+    ``AI = OutstandingPrincipal_p * c * YearFrac(p, s)``
+Clean price:
+    ``P_clean = P_dirty - AI``  (maintaining exact ``dirty = clean + AI`` in Decimal)
+
+Fractional exponents ``base ** exp`` are computed using ``ctx.power(base, exp)``
+(pure arbitrary-precision ``Decimal`` ``exp(exp * ln(base))`` at configured context
+precision). Integer exponents use exact ``Decimal`` integer exponentiation.
 """
 
 from __future__ import annotations
@@ -36,6 +49,23 @@ from yubiprice.errors import (
     SettlementBeforeIssue,
 )
 from yubiprice.instruments import BondTermSheet
+from yubiprice.instruments import DiscountingMethod as DiscountingMethod
+
+
+@dataclass(frozen=True)
+class PricingTerms:
+    """Precomputed pure-Decimal schedule exponents and accrued interest at settlement."""
+
+    bond_id: str
+    settlement_date: dt.date
+    frequency: int
+    discounting: DiscountingMethod
+    accrued_interest: Decimal
+    first_period_fraction: Decimal | None
+    exponents: tuple[Decimal, ...]
+    times_years: tuple[Decimal, ...]
+    remaining_cashflows: tuple[CashFlow, ...]
+    registry: ConventionRegistry
 
 
 @dataclass(frozen=True)
@@ -45,6 +75,7 @@ class PriceQuote:
     bond_id: str
     settlement_date: dt.date
     yield_rate: Decimal
+    discounting: DiscountingMethod
     dirty_price: Decimal
     clean_price: Decimal
     accrued_interest: Decimal
@@ -53,12 +84,12 @@ class PriceQuote:
     rounded_clean_price: Decimal
 
 
-def _decimal_power(base: Decimal, exponent: Decimal, ctx: decimal.Context) -> Decimal:
+def decimal_power(base: Decimal, exponent: Decimal, ctx: decimal.Context) -> Decimal:
     """Compute ``base ** exponent`` in pure ``Decimal`` arithmetic using ``ctx``.
 
-    For exact integer exponents, uses ``ctx.power(base, Decimal(int_exp))`` so
-    no transcendental ``ln``/``exp`` rounding occurs; for fractional exponents,
-    uses ``ctx.power(base, exponent)`` (pure arbitrary-precision ``Decimal``).
+    For exact integer exponents, uses integer exponentiation so no ``ln``/``exp``
+    rounding occurs; for fractional exponents, uses ``ctx.power(base, exponent)``
+    (pure arbitrary-precision ``Decimal``).
     """
     if exponent == 0:
         return Decimal(1)
@@ -67,8 +98,9 @@ def _decimal_power(base: Decimal, exponent: Decimal, ctx: decimal.Context) -> De
             f"Compounding factor (1 + y/f) must be strictly positive, got {base}",
             context={"base": str(base)},
         )
-    if exponent == exponent.to_integral_value(context=ctx):
-        return ctx.power(base, exponent.to_integral_value(context=ctx))
+    integral = exponent.to_integral_value(context=ctx)
+    if exponent == integral:
+        return ctx.power(base, integral)
     return ctx.power(base, exponent)
 
 
@@ -78,25 +110,14 @@ def _quantize_price(value: Decimal, reg: ConventionRegistry) -> Decimal:
     return value.quantize(quantum, rounding=reg.defaults.rounding.decimal_mode)
 
 
-def price_bond(
+def build_pricing_terms(
     bond: BondTermSheet,
     settlement_date: dt.date,
-    yield_rate: Decimal,
     *,
+    discounting: DiscountingMethod | None = None,
     registry: ConventionRegistry | None = None,
-) -> PriceQuote:
-    """Price ``bond`` at ``settlement_date`` and periodic ``yield_rate`` in ``Decimal``."""
-    if not isinstance(yield_rate, Decimal):
-        raise InvalidPriceOrYield(
-            "yield_rate must be a Decimal in the reference engine (no float allowed)",
-            context={"type": type(yield_rate).__name__},
-        )
-    if not yield_rate.is_finite():
-        raise InvalidPriceOrYield(
-            f"Non-finite yield_rate: {yield_rate!r}",
-            context={"yield_rate": repr(yield_rate)},
-        )
-
+) -> PricingTerms:
+    """Build pure-Decimal cash flows, accrued interest, and discount exponents."""
     reg = registry if registry is not None else load_registry()
     bond.validate_with_registry(reg)
     ctx = reg.decimal_context()
@@ -123,28 +144,22 @@ def price_bond(
     freq = bond.resolved_frequency(reg)
     dc = bond.resolved_day_count(reg)
     eom = bond.resolved_eom(reg)
+    disc_method = bond.resolved_discounting(reg, override=discounting)
     freq_dec = Decimal(freq)
 
     with decimal.localcontext(ctx):
-        base = Decimal(1) + (yield_rate / freq_dec)
-        if base <= 0:
-            raise InvalidPriceOrYield(
-                f"Yield {yield_rate} produces non-positive periodic compounding factor {base}",
-                context={"yield_rate": str(yield_rate), "frequency": freq},
-            )
-
-        # On exact maturity date, all scheduled cash flows have matured (ex-redemption PV = 0).
         if settlement_date == bond.maturity_date:
-            return PriceQuote(
+            return PricingTerms(
                 bond_id=bond.bond_id,
                 settlement_date=settlement_date,
-                yield_rate=yield_rate,
-                dirty_price=Decimal(0),
-                clean_price=Decimal(0),
+                frequency=freq,
+                discounting=disc_method,
                 accrued_interest=Decimal(0),
                 first_period_fraction=None,
+                exponents=(),
+                times_years=(),
                 remaining_cashflows=(),
-                rounded_clean_price=_quantize_price(Decimal(0), reg),
+                registry=reg,
             )
 
         all_cfs = generate_cashflows(bond, registry=reg)
@@ -160,20 +175,17 @@ def price_bond(
                 registry=reg,
             )
             exponent = freq_dec * tau
-            df = Decimal(1) / _decimal_power(base, exponent, ctx)
-            dirty = bond.face_value * df
-            ai = Decimal(0)
-            clean = dirty
-            return PriceQuote(
+            return PricingTerms(
                 bond_id=bond.bond_id,
                 settlement_date=settlement_date,
-                yield_rate=yield_rate,
-                dirty_price=dirty,
-                clean_price=clean,
-                accrued_interest=ai,
+                frequency=freq,
+                discounting=disc_method,
+                accrued_interest=Decimal(0),
                 first_period_fraction=None,
+                exponents=(exponent,),
+                times_years=(tau,),
                 remaining_cashflows=all_cfs,
-                rounded_clean_price=_quantize_price(clean, reg),
+                registry=reg,
             )
 
         active_idx: int | None = None
@@ -185,10 +197,32 @@ def price_bond(
         active = all_cfs[active_idx]
         rem_cfs = all_cfs[active_idx:]
 
+        yf_pn = year_fraction(
+            active.accrual_start,
+            active.accrual_end,
+            dc,
+            ref_start=active.ref_start,
+            ref_end=active.ref_end,
+            frequency=freq,
+            eom=eom,
+            registry=reg,
+        )
         if settlement_date == active.accrual_start:
-            w = Decimal(1)
+            yf_ps = Decimal(0)
+            yf_sn = yf_pn
             ai = Decimal(0)
+            w = Decimal(1)
         else:
+            yf_ps = year_fraction(
+                active.accrual_start,
+                settlement_date,
+                dc,
+                ref_start=active.ref_start,
+                ref_end=active.ref_end,
+                frequency=freq,
+                eom=eom,
+                registry=reg,
+            )
             yf_sn = year_fraction(
                 settlement_date,
                 active.accrual_end,
@@ -199,17 +233,6 @@ def price_bond(
                 eom=eom,
                 registry=reg,
             )
-            yf_pn = year_fraction(
-                active.accrual_start,
-                active.accrual_end,
-                dc,
-                ref_start=active.ref_start,
-                ref_end=active.ref_end,
-                frequency=freq,
-                eom=eom,
-                registry=reg,
-            )
-            w = yf_sn / yf_pn
             ai = accrued_interest(
                 active.outstanding_before,
                 bond.coupon_rate,
@@ -222,25 +245,121 @@ def price_bond(
                 eom=eom,
                 registry=reg,
             )
+            w = yf_sn / yf_pn
 
+        exponents: list[Decimal] = []
+        times_years: list[Decimal] = []
+
+        if disc_method == "street_periodic":
+            for k_offset in range(len(rem_cfs)):
+                exp_k = w + Decimal(k_offset)
+                exponents.append(exp_k)
+                times_years.append(exp_k / freq_dec)
+        else:
+            # yearfrac_compounded: QuantLib CashFlows.npv cumulative day-count compounding.
+            t_cur = yf_pn - yf_ps
+            times_years.append(t_cur)
+            exponents.append(freq_dec * t_cur)
+            for cf in rem_cfs[1:]:
+                t_cur = t_cur + year_fraction(
+                    cf.accrual_start,
+                    cf.accrual_end,
+                    dc,
+                    ref_start=cf.ref_start,
+                    ref_end=cf.ref_end,
+                    frequency=freq,
+                    eom=eom,
+                    registry=reg,
+                )
+                times_years.append(t_cur)
+                exponents.append(freq_dec * t_cur)
+
+        return PricingTerms(
+            bond_id=bond.bond_id,
+            settlement_date=settlement_date,
+            frequency=freq,
+            discounting=disc_method,
+            accrued_interest=ai,
+            first_period_fraction=w,
+            exponents=tuple(exponents),
+            times_years=tuple(times_years),
+            remaining_cashflows=rem_cfs,
+            registry=reg,
+        )
+
+
+def evaluate_dirty_price_and_derivative(
+    terms: PricingTerms,
+    yield_rate: Decimal,
+    ctx: decimal.Context,
+) -> tuple[Decimal, Decimal]:
+    """Evaluate ``(P_dirty(y), dP_dirty/dy)`` for precomputed ``terms`` in ``Decimal``."""
+    if not isinstance(yield_rate, Decimal) or not yield_rate.is_finite():
+        raise InvalidPriceOrYield(
+            f"yield_rate must be a finite Decimal, got {yield_rate!r}",
+            context={"yield_rate": repr(yield_rate)},
+        )
+    if not terms.remaining_cashflows:
+        return Decimal(0), Decimal(0)
+
+    freq_dec = Decimal(terms.frequency)
+    with decimal.localcontext(ctx):
+        base = Decimal(1) + (yield_rate / freq_dec)
+        if base <= 0:
+            raise InvalidPriceOrYield(
+                f"Yield {yield_rate} produces non-positive compounding base {base}",
+                context={"yield_rate": str(yield_rate), "frequency": terms.frequency},
+            )
         dirty = Decimal(0)
-        for k_offset, cf in enumerate(rem_cfs):
-            exponent = w + Decimal(k_offset)
-            pv = cf.total / _decimal_power(base, exponent, ctx)
-            dirty = dirty + pv
+        d_dirty_dy = Decimal(0)
+        for cf, exp_k in zip(terms.remaining_cashflows, terms.exponents, strict=True):
+            df_k = Decimal(1) / decimal_power(base, exp_k, ctx)
+            pv_k = cf.total * df_k
+            dirty = dirty + pv_k
+            d_dirty_dy = d_dirty_dy - (exp_k * pv_k) / (freq_dec * base)
+        return dirty, d_dirty_dy
 
+
+def price_bond(
+    bond: BondTermSheet,
+    settlement_date: dt.date,
+    yield_rate: Decimal,
+    *,
+    discounting: DiscountingMethod | None = None,
+    registry: ConventionRegistry | None = None,
+) -> PriceQuote:
+    """Price ``bond`` at ``settlement_date`` and periodic ``yield_rate`` in ``Decimal``."""
+    if not isinstance(yield_rate, Decimal) or not yield_rate.is_finite():
+        raise InvalidPriceOrYield(
+            "yield_rate must be a finite Decimal in the reference engine (no float allowed)",
+            context={"type": type(yield_rate).__name__, "value": repr(yield_rate)},
+        )
+
+    terms = build_pricing_terms(
+        bond,
+        settlement_date,
+        discounting=discounting,
+        registry=registry,
+    )
+    reg = terms.registry
+    ctx = reg.decimal_context()
+
+    with decimal.localcontext(ctx):
+        dirty, _ = evaluate_dirty_price_and_derivative(terms, yield_rate, ctx)
+        ai = terms.accrued_interest
         clean = dirty - ai
         # Ensure exact I5 identity dirty == clean + AI under finite precision ctx.
         dirty = clean + ai
 
         return PriceQuote(
-            bond_id=bond.bond_id,
+            bond_id=terms.bond_id,
             settlement_date=settlement_date,
             yield_rate=yield_rate,
+            discounting=terms.discounting,
             dirty_price=dirty,
             clean_price=clean,
             accrued_interest=ai,
-            first_period_fraction=w,
-            remaining_cashflows=rem_cfs,
+            first_period_fraction=terms.first_period_fraction,
+            remaining_cashflows=terms.remaining_cashflows,
             rounded_clean_price=_quantize_price(clean, reg),
         )

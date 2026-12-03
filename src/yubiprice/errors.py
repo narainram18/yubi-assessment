@@ -7,6 +7,7 @@ diagnostics rather than returning ``NaN``, ``inf``, or failing silently.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 
@@ -82,9 +83,9 @@ class NonConvergence(YubiPriceError):
         message: str,
         *,
         iterations: int | None = None,
-        bracket: tuple[float, float] | None = None,
-        last_estimate: float | None = None,
-        residual: float | None = None,
+        bracket: tuple[Decimal | float, Decimal | float] | None = None,
+        last_estimate: Decimal | float | None = None,
+        residual: Decimal | float | None = None,
         context: dict[str, Any] | None = None,
     ) -> None:
         merged_context: dict[str, Any] = dict(context) if context is not None else {}

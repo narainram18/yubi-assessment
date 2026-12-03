@@ -59,6 +59,7 @@ class DefaultsConfig:
     frequency: str
     settlement_lag_days: int
     end_of_month: bool
+    discounting: str
     decimal_precision: int
     rounding: RoundingConfig
 
@@ -90,6 +91,7 @@ class ConventionRegistry:
     defaults: DefaultsConfig
     day_counts: dict[str, DayCountSpec]
     business_day_conventions: tuple[str, ...]
+    discounting_methods: tuple[str, ...]
     frequencies: dict[str, int]
     calendars: dict[str, CalendarSpec]
 
@@ -116,6 +118,15 @@ class ConventionRegistry:
             raise UnknownConvention(
                 f"Unknown business-day convention: {name!r}",
                 context={"bdc": name, "supported": list(self.business_day_conventions)},
+            )
+        return name
+
+    def require_discounting(self, name: str) -> str:
+        """Validate a discounting method name, else raise ``UnknownConvention``."""
+        if name not in self.discounting_methods:
+            raise UnknownConvention(
+                f"Unknown discounting method: {name!r}",
+                context={"discounting": name, "supported": list(self.discounting_methods)},
             )
         return name
 
@@ -177,6 +188,7 @@ def _parse_registry(raw: dict[str, Any], source_path: Path) -> ConventionRegistr
         frequency=str(d_raw["frequency"]),
         settlement_lag_days=int(d_raw["settlement_lag_days"]),
         end_of_month=bool(d_raw["end_of_month"]),
+        discounting=str(d_raw.get("discounting", "street_periodic")),
         decimal_precision=int(d_raw["decimal_precision"]),
         rounding=rounding,
     )
@@ -191,6 +203,9 @@ def _parse_registry(raw: dict[str, Any], source_path: Path) -> ConventionRegistr
         )
 
     bdcs = tuple(str(x) for x in raw["business_day_conventions"])
+    discounting_methods = tuple(
+        str(x) for x in raw.get("discounting_methods", ["street_periodic", "yearfrac_compounded"])
+    )
     frequencies = {str(k).upper(): int(v) for k, v in raw["frequencies"].items()}
 
     calendars: dict[str, CalendarSpec] = {}
@@ -210,12 +225,14 @@ def _parse_registry(raw: dict[str, Any], source_path: Path) -> ConventionRegistr
         defaults=defaults,
         day_counts=day_counts,
         business_day_conventions=bdcs,
+        discounting_methods=discounting_methods,
         frequencies=frequencies,
         calendars=calendars,
     )
     # Ensure defaults reference valid registry entries.
     registry.require_day_count(defaults.day_count)
     registry.require_bdc(defaults.business_day_convention)
+    registry.require_discounting(defaults.discounting)
     registry.resolve_frequency(defaults.frequency)
     registry.require_calendar(defaults.calendar)
     return registry
