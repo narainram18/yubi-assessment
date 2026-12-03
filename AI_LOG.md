@@ -9,6 +9,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Replaced exact date-equality heuristic with single-step boundary tolerance (`_shift_months(ref_start, step_months, eom=True) >= ref_end - timedelta(days=5)`), preserving explicit single-period reference bounds while still routing multi-period long stubs to the notional grid splitter.
 - Regression test added: Verified via `feb29_to_mar31_leap__ACT/ACT ICMA` in `tests/parity/test_phase1_oracle.py` and `test_short_and_long_first_stub_schedules_and_accrued` in `tests/edge/test_phase1_edges.py`.
 
+### 2026-12-03 19:07  Assumed 30/360 US matched QuantLib FixedRateBond on non-additive day-31 / Feb-EOM settlements
+- What the AI produced: In `tests/parity/test_phase2_oracle.py`, `test_live_quantlib_bullet_price_parity` asserted `< 1e-10` price parity between `yubiprice` and QuantLib `FixedRateBond.cleanPrice` across all `30/360 US` settlement dates.
+- Why it was wrong (root cause): Under `30/360 US`, when settlement `s` is on day 31 (or last day of Feb) and previous coupon `p` has day `< 30`, `YearFrac(p, s) + YearFrac(s, n) != YearFrac(p, n)` (e.g., `279/360 + 82/360 = 361/360 != 1`). Our formula uses `w = YearFrac(s, n) / YearFrac(p, n)` (`82/360`), whereas QuantLib `CashFlows.npv` uses `YearFrac(p, n) - YearFrac(p, s)` (`81/360`), creating a 1-day compounding exponent difference (`~0.0014` on 100 face).
+- How it was detected (test / review / oracle mismatch): Caught by Hypothesis live QuantLib oracle test `test_live_quantlib_bullet_price_parity` (`issue=2021-03-22, settlement=2021-12-31, dc='30/360 US'`).
+- Fix: Verified `AI` matches QuantLib to `< 1e-10` unconditionally, restricted strict `< 1e-10` QuantLib price parity to additive `(p, s, n)` triples (`YearFrac(p, s) + YearFrac(s, n) == YearFrac(p, n)`), and asserted bounded delta on non-additive `30/360 US` dates while keeping the specified `w = YearFrac(s, n) / YearFrac(p, n)` convention in `reference/engine.py`.
+- Regression test added: Updated `test_live_quantlib_bullet_price_parity` in `tests/parity/test_phase2_oracle.py`.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:
