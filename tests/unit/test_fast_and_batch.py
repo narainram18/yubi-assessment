@@ -16,7 +16,7 @@ from yubiprice.batch import (
     price_batch,
     yield_batch,
 )
-from yubiprice.errors import InvalidPriceOrYield
+from yubiprice.errors import InvalidPriceOrYield, InvalidTermSheet
 from yubiprice.fast.engine import (
     BatchMatrixInputs,
     build_fast_terms,
@@ -251,3 +251,35 @@ def test_marketdata_seeded_generator_coverage_and_determinism() -> None:
     assert bdcs == {"Following", "Modified Following", "Preceding", "Unadjusted"}
     assert freqs == {1, 2, 4, 12}
     assert types == {"fixed_bullet", "zero_coupon", "amortizing"}
+
+
+def test_batch_chunking_is_bit_identical_to_unchunked() -> None:
+    """Chunked price_batch and yield_batch produce bit-identical outputs to unchunked."""
+    cases = generate_synthetic_bonds(150, seed=4242, include_maturity_edge=True)
+    bonds = [c.bond for c in cases]
+    settles = [c.settlement_date for c in cases]
+    yields = [float(c.yield_rate) for c in cases]
+
+    unchunked = price_batch(bonds, settles, yields, chunk_size=None)
+    chunk7 = price_batch(bonds, settles, yields, chunk_size=7)
+    chunk64 = price_batch(bonds, settles, yields, chunk_size=64)
+
+    assert unchunked.golden_hash() == chunk7.golden_hash() == chunk64.golden_hash()
+    assert np.array_equal(unchunked.dirty_price, chunk7.dirty_price)
+    assert np.array_equal(unchunked.dv01, chunk64.dv01)
+
+    # Also test yield_batch chunking invariance on non-maturity, positive-exponent subset
+    valid_cases = [c for c in cases[:80] if c.settlement_date < c.bond.maturity_date]
+    vb = [c.bond for c in valid_cases]
+    vs = [c.settlement_date for c in valid_cases]
+    vp = [
+        float(price_bond(c.bond, c.settlement_date, c.yield_rate).clean_price)
+        for c in valid_cases
+    ]
+    y_full = yield_batch(vb, vs, vp, chunk_size=None)
+    y_c9 = yield_batch(vb, vs, vp, chunk_size=9)
+    assert np.array_equal(y_full.ok_mask, y_c9.ok_mask)
+    assert np.array_equal(y_full.yield_rate, y_c9.yield_rate)
+
+    with pytest.raises(InvalidTermSheet):
+        price_batch(bonds[:5], settles[:5], yields[:5], chunk_size=0)

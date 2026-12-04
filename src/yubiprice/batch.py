@@ -230,6 +230,35 @@ def _get_or_build_terms(
     return terms
 
 
+def _normalize_batch_inputs(
+    term_sheets: Sequence[BondTermSheet | Mapping[str, Any]],
+    settlement: dt.date | Sequence[dt.date],
+    scalars: Sequence[float | Decimal | str | int] | FloatArray,
+    scalar_label: str,
+    chunk_size: int | None,
+) -> tuple[int, Sequence[dt.date]]:
+    """Validate batch lengths, settlement dates, and optional chunk_size."""
+    if chunk_size is not None and (isinstance(chunk_size, bool) or chunk_size <= 0):
+        raise InvalidTermSheet(
+            f"chunk_size must be a positive integer, got {chunk_size!r}",
+            context={"chunk_size": chunk_size},
+        )
+    n = len(term_sheets)
+    if len(scalars) != n:
+        raise InvalidTermSheet(
+            f"Length mismatch: {n} term_sheets vs {len(scalars)} {scalar_label}",
+            context={"n_bonds": n, f"n_{scalar_label}": len(scalars)},
+        )
+    if isinstance(settlement, dt.date):
+        return n, [settlement] * n
+    if len(settlement) != n:
+        raise InvalidTermSheet(
+            f"Length mismatch: {n} term_sheets vs {len(settlement)} settlement dates",
+            context={"n_bonds": n, "n_settlements": len(settlement)},
+        )
+    return n, settlement
+
+
 def price_batch(
     term_sheets: Sequence[BondTermSheet | Mapping[str, Any]],
     settlement: dt.date | Sequence[dt.date],
@@ -237,24 +266,13 @@ def price_batch(
     *,
     discounting: DiscountingMethod | None = None,
     use_cache: bool = True,
+    chunk_size: int | None = None,
     registry: ConventionRegistry | None = None,
 ) -> BatchPricingResult:
     """Price a batch of bonds via the vectorized fast engine with per-row error isolation."""
-    n = len(term_sheets)
-    if len(yields) != n:
-        raise InvalidTermSheet(
-            f"Length mismatch: {n} term_sheets vs {len(yields)} yields",
-            context={"n_bonds": n, "n_yields": len(yields)},
-        )
-    if isinstance(settlement, dt.date):
-        settle_seq: Sequence[dt.date] = [settlement] * n
-    else:
-        if len(settlement) != n:
-            raise InvalidTermSheet(
-                f"Length mismatch: {n} term_sheets vs {len(settlement)} settlement dates",
-                context={"n_bonds": n, "n_settlements": len(settlement)},
-            )
-        settle_seq = settlement
+    n, settle_seq = _normalize_batch_inputs(
+        term_sheets, settlement, yields, "yields", chunk_size
+    )
 
     if n == 0:
         empty_f = np.zeros(0, dtype=np.float64)
@@ -277,33 +295,6 @@ def price_batch(
     if discounting is not None:
         reg.require_discounting(discounting)
 
-    valid_indices: list[int] = []
-    valid_terms: list[FastTermData] = []
-    valid_yields: list[float] = []
-    errors: dict[int, BatchErrorRecord] = {}
-
-    for i in range(n):
-        raw_bond = term_sheets[i]
-        bond_id = _extract_bond_id(raw_bond, i)
-        try:
-            bond = validate_term_sheet(raw_bond, registry=reg)
-            settle_d = _resolve_settlement_item(settle_seq[i])
-            y_val = _resolve_scalar_f64(yields[i], "yield")
-            terms = _get_or_build_terms(bond, settle_d, discounting, reg, use_cache)
-            if 1.0 + (y_val / terms.frequency) <= 0.0:
-                raise InvalidPriceOrYield(
-                    f"Yield {y_val} violates compounding domain (1 + y/f > 0)",
-                    context={"yield": y_val, "frequency": terms.frequency},
-                )
-            valid_indices.append(i)
-            valid_terms.append(terms)
-            valid_yields.append(y_val)
-        except YubiPriceError as exc:
-            errors[i] = BatchErrorRecord.from_exception(i, bond_id, exc)
-        except Exception as exc:  # noqa: BLE001 - isolate unexpected row errors safely
-            wrapped = BatchRowError(f"Unexpected error on row {i}: {exc}")
-            errors[i] = BatchErrorRecord.from_exception(i, bond_id, wrapped)
-
     ok_mask = np.zeros(n, dtype=np.bool_)
     dirty_out = np.zeros(n, dtype=np.float64)
     clean_out = np.zeros(n, dtype=np.float64)
@@ -312,24 +303,56 @@ def price_batch(
     mod_out = np.zeros(n, dtype=np.float64)
     conv_out = np.zeros(n, dtype=np.float64)
     dv01_out = np.zeros(n, dtype=np.float64)
+    errors: dict[int, BatchErrorRecord] = {}
+    succeeded = 0
 
-    if valid_terms:
-        mat = pack_batch_matrices(valid_terms)
-        y_arr = np.asarray(valid_yields, dtype=np.float64)
-        fast_res = price_fast_matrices(mat, y_arr)
-        idx_arr = np.asarray(valid_indices, dtype=np.intp)
-        ok_mask[idx_arr] = True
-        dirty_out[idx_arr] = fast_res.dirty_price
-        clean_out[idx_arr] = fast_res.clean_price
-        ai_out[idx_arr] = fast_res.accrued_interest
-        mac_out[idx_arr] = fast_res.macaulay_duration
-        mod_out[idx_arr] = fast_res.modified_duration
-        conv_out[idx_arr] = fast_res.convexity
-        dv01_out[idx_arr] = fast_res.dv01
+    step = n if chunk_size is None else chunk_size
+    for start in range(0, n, step):
+        end = min(start + step, n)
+        valid_indices: list[int] = []
+        valid_terms: list[FastTermData] = []
+        valid_yields: list[float] = []
+
+        for i in range(start, end):
+            raw_bond = term_sheets[i]
+            bond_id = _extract_bond_id(raw_bond, i)
+            try:
+                bond = validate_term_sheet(raw_bond, registry=reg)
+                settle_d = _resolve_settlement_item(settle_seq[i])
+                y_val = _resolve_scalar_f64(yields[i], "yield")
+                terms = _get_or_build_terms(bond, settle_d, discounting, reg, use_cache)
+                if 1.0 + (y_val / terms.frequency) <= 0.0:
+                    raise InvalidPriceOrYield(
+                        f"Yield {y_val} violates compounding domain (1 + y/f > 0)",
+                        context={"yield": y_val, "frequency": terms.frequency},
+                    )
+                valid_indices.append(i)
+                valid_terms.append(terms)
+                valid_yields.append(y_val)
+            except YubiPriceError as exc:
+                errors[i] = BatchErrorRecord.from_exception(i, bond_id, exc)
+            except Exception as exc:  # noqa: BLE001 - isolate unexpected row errors safely
+                wrapped = BatchRowError(f"Unexpected error on row {i}: {exc}")
+                errors[i] = BatchErrorRecord.from_exception(i, bond_id, wrapped)
+
+        if valid_terms:
+            mat = pack_batch_matrices(valid_terms)
+            y_arr = np.asarray(valid_yields, dtype=np.float64)
+            fast_res = price_fast_matrices(mat, y_arr)
+            idx_arr = np.asarray(valid_indices, dtype=np.intp)
+            ok_mask[idx_arr] = True
+            dirty_out[idx_arr] = fast_res.dirty_price
+            clean_out[idx_arr] = fast_res.clean_price
+            ai_out[idx_arr] = fast_res.accrued_interest
+            mac_out[idx_arr] = fast_res.macaulay_duration
+            mod_out[idx_arr] = fast_res.modified_duration
+            conv_out[idx_arr] = fast_res.convexity
+            dv01_out[idx_arr] = fast_res.dv01
+            succeeded += len(valid_indices)
 
     return BatchPricingResult(
         total=n,
-        succeeded=len(valid_indices),
+        succeeded=succeeded,
         failed=len(errors),
         ok_mask=ok_mask,
         dirty_price=dirty_out,
@@ -351,25 +374,16 @@ def yield_batch(
     price_type: PriceType = "clean",
     discounting: DiscountingMethod | None = None,
     use_cache: bool = True,
+    chunk_size: int | None = None,
     tol: float = 1e-12,
     registry: ConventionRegistry | None = None,
 ) -> BatchYieldResult:
     """Invert a batch of prices to yields via vectorized safeguarded Newton-bisection."""
     if price_type not in ("clean", "dirty"):
         raise InvalidPriceOrYield(f"price_type must be 'clean' or 'dirty', got {price_type!r}")
-    n = len(term_sheets)
-    if len(target_prices) != n:
-        raise InvalidTermSheet(
-            f"Length mismatch: {n} term_sheets vs {len(target_prices)} target_prices"
-        )
-    if isinstance(settlement, dt.date):
-        settle_seq: Sequence[dt.date] = [settlement] * n
-    else:
-        if len(settlement) != n:
-            raise InvalidTermSheet(
-                f"Length mismatch: {n} term_sheets vs {len(settlement)} settlement dates"
-            )
-        settle_seq = settlement
+    n, settle_seq = _normalize_batch_inputs(
+        term_sheets, settlement, target_prices, "target_prices", chunk_size
+    )
 
     if n == 0:
         return BatchYieldResult(
@@ -385,61 +399,66 @@ def yield_batch(
     if discounting is not None:
         reg.require_discounting(discounting)
 
-    valid_indices: list[int] = []
-    valid_terms: list[FastTermData] = []
-    valid_targets: list[float] = []
-    errors: dict[int, BatchErrorRecord] = {}
-
-    for i in range(n):
-        raw_bond = term_sheets[i]
-        bond_id = _extract_bond_id(raw_bond, i)
-        try:
-            bond = validate_term_sheet(raw_bond, registry=reg)
-            settle_d = _resolve_settlement_item(settle_seq[i])
-            p_val = _resolve_scalar_f64(target_prices[i], "target_price")
-            terms = _get_or_build_terms(bond, settle_d, discounting, reg, use_cache)
-            if not terms.cashflows:
-                raise NonConvergence(
-                    "Cannot solve yield on maturity date with zero remaining cash flows",
-                    iterations=0,
-                    residual=p_val,
-                )
-            if all(e <= 0.0 for e in terms.exponents):
-                raise NonConvergence(
-                    "Zero discount exponents under active day-count; yield is unidentifiable",
-                    iterations=0,
-                    residual=p_val,
-                )
-            target_dirty = p_val + terms.accrued_interest if price_type == "clean" else p_val
-            if target_dirty <= 0.0:
-                raise NonConvergence(
-                    f"Target dirty price {target_dirty} is non-positive and unreachable",
-                    iterations=0,
-                    residual=target_dirty,
-                )
-            valid_indices.append(i)
-            valid_terms.append(terms)
-            valid_targets.append(p_val)
-        except YubiPriceError as exc:
-            errors[i] = BatchErrorRecord.from_exception(i, bond_id, exc)
-        except Exception as exc:  # noqa: BLE001
-            wrapped = BatchRowError(f"Unexpected error on row {i}: {exc}")
-            errors[i] = BatchErrorRecord.from_exception(i, bond_id, wrapped)
-
     ok_mask = np.zeros(n, dtype=np.bool_)
     y_out = np.zeros(n, dtype=np.float64)
+    errors: dict[int, BatchErrorRecord] = {}
+    succeeded = 0
 
-    if valid_terms:
-        mat = pack_batch_matrices(valid_terms)
-        p_arr = np.asarray(valid_targets, dtype=np.float64)
-        solved = solve_yield_fast_batch(mat, p_arr, price_type=price_type, tol=tol)
-        idx_arr = np.asarray(valid_indices, dtype=np.intp)
-        ok_mask[idx_arr] = True
-        y_out[idx_arr] = solved
+    step = n if chunk_size is None else chunk_size
+    for start in range(0, n, step):
+        end = min(start + step, n)
+        valid_indices: list[int] = []
+        valid_terms: list[FastTermData] = []
+        valid_targets: list[float] = []
+
+        for i in range(start, end):
+            raw_bond = term_sheets[i]
+            bond_id = _extract_bond_id(raw_bond, i)
+            try:
+                bond = validate_term_sheet(raw_bond, registry=reg)
+                settle_d = _resolve_settlement_item(settle_seq[i])
+                p_val = _resolve_scalar_f64(target_prices[i], "target_price")
+                terms = _get_or_build_terms(bond, settle_d, discounting, reg, use_cache)
+                if not terms.cashflows:
+                    raise NonConvergence(
+                        "Cannot solve yield on maturity date with zero remaining cash flows",
+                        iterations=0,
+                        residual=p_val,
+                    )
+                if all(e <= 0.0 for e in terms.exponents):
+                    raise NonConvergence(
+                        "Zero discount exponents under active day-count; yield is unidentifiable",
+                        iterations=0,
+                        residual=p_val,
+                    )
+                target_dirty = p_val + terms.accrued_interest if price_type == "clean" else p_val
+                if target_dirty <= 0.0:
+                    raise NonConvergence(
+                        f"Target dirty price {target_dirty} is non-positive and unreachable",
+                        iterations=0,
+                        residual=target_dirty,
+                    )
+                valid_indices.append(i)
+                valid_terms.append(terms)
+                valid_targets.append(p_val)
+            except YubiPriceError as exc:
+                errors[i] = BatchErrorRecord.from_exception(i, bond_id, exc)
+            except Exception as exc:  # noqa: BLE001
+                wrapped = BatchRowError(f"Unexpected error on row {i}: {exc}")
+                errors[i] = BatchErrorRecord.from_exception(i, bond_id, wrapped)
+
+        if valid_terms:
+            mat = pack_batch_matrices(valid_terms)
+            p_arr = np.asarray(valid_targets, dtype=np.float64)
+            solved = solve_yield_fast_batch(mat, p_arr, price_type=price_type, tol=tol)
+            idx_arr = np.asarray(valid_indices, dtype=np.intp)
+            ok_mask[idx_arr] = True
+            y_out[idx_arr] = solved
+            succeeded += len(valid_indices)
 
     return BatchYieldResult(
         total=n,
-        succeeded=len(valid_indices),
+        succeeded=succeeded,
         failed=len(errors),
         ok_mask=ok_mask,
         yield_rate=y_out,
