@@ -118,7 +118,7 @@ def _make_config(
             breakdown_n=100_000,
             breakdown_chunk=50_000,
             sweep_n=1_000_000,
-            sweep_chunks=(5_000, 25_000, 50_000, 200_000),
+            sweep_chunks=(1_000, 5_000, 25_000, 100_000),
             scaling_chunk_threshold=200_000,
             scaling_chunk_size=50_000,
         )
@@ -861,7 +861,7 @@ def _bench_cache_impact(
         u_warm_stats = get_schedule_cache_stats()
 
     # Portfolio with high schedule reuse (N = reuse_count tiled from reuse_pool)
-    reuse_pool_size = min(len(pool), 1_000 if cfg.mode == "full" else 200)
+    reuse_pool_size = min(len(pool), 1_000 if cfg.mode.startswith("full") else 200)
     r_bonds, r_settles, r_yields, _ = _tile_cases(pool[:reuse_pool_size], cfg.reuse_count)
     r_uncached_times: list[float] = []
     for _ in range(cfg.repeats):
@@ -1020,7 +1020,7 @@ def _extract_profile_top(pr: cProfile.Profile) -> dict[str, Any]:
         if "cProfile" in filename or "pstats" in filename:
             continue
         short_file = filename
-        for marker in ("yubiprice", "numpy", "pydantic", "Lib"):
+        for marker in ("yubiprice", "numpy", "pydantic", "Lib", "lib/"):
             idx = filename.find(marker)
             if idx != -1:
                 short_file = filename[idx:]
@@ -1066,7 +1066,6 @@ def _bench_time_breakdown_and_profile(
 
     def _collect_mode(use_cache: bool) -> dict[str, Any]:
         runs: list[dict[str, float]] = []
-        base_times: list[float] = []
         if use_cache:
             clear_schedule_cache()
             price_batch(
@@ -1090,16 +1089,18 @@ def _bench_time_breakdown_and_profile(
                     reg=reg,
                 )
             )
-            t0 = time.perf_counter()
-            price_batch(
-                bonds,
-                settles,
-                yields_f64,
-                use_cache=use_cache,
-                chunk_size=cfg.breakdown_chunk,
-                registry=reg,
-            )
-            base_times.append(time.perf_counter() - t0)
+        if not use_cache:
+            clear_schedule_cache()
+        t0 = time.perf_counter()
+        price_batch(
+            bonds,
+            settles,
+            yields_f64,
+            use_cache=use_cache,
+            chunk_size=cfg.breakdown_chunk,
+            registry=reg,
+        )
+        baseline_check_s = time.perf_counter() - t0
 
         stage_keys = (
             "validation_and_terms_s",
@@ -1125,7 +1126,7 @@ def _bench_time_breakdown_and_profile(
             "vectorized_math": 100.0 * medians["vectorized_math_s"] / tot,
             "result_assembly": 100.0 * medians["result_assembly_s"] / tot,
         }
-        summary["price_batch_baseline_s"] = _summarize_samples(base_times)
+        summary["price_batch_baseline_check_s"] = baseline_check_s
         return summary
 
     cold_bd = _collect_mode(False)
@@ -1549,11 +1550,21 @@ def run_benchmark(
         "bond_types": ["fixed_bullet", "zero_coupon", "amortizing"],
     }
 
+    def _log(msg: str) -> None:
+        if not quick:
+            print(msg, flush=True)
+
+    _log("[bench 1/6] scalar latency...")
     scalar = _bench_scalar_latency(pool, cfg=cfg, reg=reg)
+    _log("[bench 2/6] batch throughput & scaling (1k..1M)...")
     throughput = _bench_batch_throughput(pool, cfg=cfg, reg=reg)
+    _log("[bench 3/6] speedup & parity vs Decimal reference...")
     parity = _bench_speedup_and_parity(pool, throughput, reg=reg)
+    _log("[bench 4/6] schedule cache impact...")
     cache = _bench_cache_impact(pool, seed=seed, cfg=cfg, reg=reg)
+    _log("[bench 5/6] stage breakdown & cProfile (cold/warm)...")
     breakdown, cprofile = _bench_time_breakdown_and_profile(pool, cfg=cfg, reg=reg)
+    _log("[bench 6/6] chunk-size sweep...")
     sweep = _bench_chunk_sweep(pool, cfg=cfg, reg=reg)
 
     payload: dict[str, Any] = {
