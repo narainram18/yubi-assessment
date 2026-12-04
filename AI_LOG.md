@@ -72,6 +72,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Tightened `issue_day` upper bound in `test_invariant_i3_par_property_on_regular_equal_period_coupons` from `28` to `27` so generated coupon dates never hit February's last day in either leap or non-leap years.
 - Regression test added: Verified full `make test` (`106` non-slow tests) and `pytest -m container` pass across Hypothesis seeds.
 
+### 2026-12-04 18:01  2,000-example Hypothesis stress exposed 3-day deep-discount call implying yield > 10,000
+- What the AI produced: `tests/property/test_phase5_optionality.py::test_invariant_i14_ytw_le_ytm_and_binding_consistency` generated independent clean prices `[85, 115]` while allowing settlements within 3 days of a par/discount call (`call=99`, `settle=call-3d`, `price=85`).
+- Why it was wrong (root cause): Buying a `99` payout 3 days away (`~0.0083` years) at clean `85.00` implies `(1 + y)^(1/120) ≈ 1.1645`, i.e., an annualized yield `y ≈ 1.078e8` (10.78 billion %), which rightly exceeds `yield_solver`'s `max_yield = 10,000` (1,000,000%) domain guardrail and raised `NonConvergence`.
+- How it was detected (test / review / oracle mismatch): Caught immediately by `HYPOTHESIS_PROFILE=stress` (`max_examples=2000`, `--hypothesis-seed=10001`).
+- Fix: Kept `yield_solver` bounds and all `I14` assertions unchanged, and constrained future exercise/maturity horizons in `test_invariant_i14_ytw_le_ytm_and_binding_consistency` to `>= 30` days ahead when testing `[85, 115]` independent prices so annualized yields remain inside `[-f, 10,000]`.
+- Regression test added: Verified all 17 property tests across 5 Hypothesis seeds at `max_examples=2000`.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:

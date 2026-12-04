@@ -73,9 +73,9 @@ def test_invariant_i14_ytw_le_ytm_and_binding_consistency(
         ),
     )
     settlement = issue + dt.timedelta(days=int(tenure_days * settle_frac))
-    assume(settlement < maturity - dt.timedelta(days=5))
-    assume(abs((call1_date - settlement).days) > 2)
-    assume(abs((call2_date - settlement).days) > 2)
+    assume((maturity - settlement).days >= 30)
+    assume(settlement >= call1_date or (call1_date - settlement).days >= 30)
+    assume(settlement >= call2_date or (call2_date - settlement).days >= 30)
     terms = build_pricing_terms(bond, settlement)
     assume(terms.exponents[-1] > Decimal(0))
 
