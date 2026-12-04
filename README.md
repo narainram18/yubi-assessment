@@ -8,7 +8,13 @@
 make run
 ```
 
-*(Phase 0 scaffold in progress. Full Docker pipeline, pricing demos, invariant verification, reduced benchmark, and elasticity demo will run end-to-end under 3 minutes once implemented.)*
+Runs `docker build` and executes the container verification suite (`pytest -m "not oracle_live and not slow"`) plus a quick benchmark (`benchmarks/run_bench.py --quick`) end-to-end in under 3 minutes.
+
+For the full local benchmark suite (`N = 1k..1M`, `>= 5` repeats with median/IQR, cold/warm `cProfile`, and `1M` chunk sweep -> [benchmarks/results/summary.md](benchmarks/results/summary.md)):
+
+```bash
+make bench
+```
 
 ## Architecture Flow
 

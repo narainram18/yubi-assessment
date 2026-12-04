@@ -13,6 +13,7 @@ COPY config /app/config
 COPY data /app/data
 COPY src /app/src
 COPY tests /app/tests
+COPY benchmarks /app/benchmarks
 COPY pyproject.toml README.md SUBMISSION.md /app/
 
-CMD ["python", "-m", "pytest", "-m", "not oracle_live and not slow"]
+CMD ["sh", "-c", "python -m pytest -m 'not oracle_live and not slow' && python benchmarks/run_bench.py --quick --no-raw --output-dir /tmp/bench_quick"]

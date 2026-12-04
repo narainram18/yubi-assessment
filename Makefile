@@ -17,11 +17,11 @@ test-all:
 	$(PY) -m pytest
 
 bench:
-	@echo "Benchmarks will be added in Phase 8."
+	$(PY) benchmarks/run_bench.py
 
 lint:
-	$(PY) -m ruff check src tests scripts
-	$(PY) -m mypy src
+	$(PY) -m ruff check src tests scripts benchmarks
+	$(PY) -m mypy src benchmarks
 
 wordcount:
 	$(PY) -c "from pathlib import Path; w = len(Path('SUBMISSION.md').read_text(encoding='utf-8').split()); print(f'SUBMISSION.md word count: {w}/780'); raise SystemExit(1 if w > 780 else 0)"

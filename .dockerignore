@@ -8,6 +8,7 @@ __pycache__/
 .ruff_cache/
 .hypothesis/
 .benchmarks/
+benchmarks/results/raw/
 dist/
 build/
 *.egg-info/
