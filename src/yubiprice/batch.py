@@ -314,7 +314,8 @@ def _get_or_build_terms(
         return build_fast_terms(
             bond, settle, discounting=eff_disc, registry=reg, calendar=cal
         )
-    key = (term_sheet_key(bond), settle, eff_disc, reg.instance_id)
+    cal_sig = hash(cal.holidays) if cal is not None else 0
+    key = (term_sheet_key(bond), settle, eff_disc, reg.instance_id, cal_sig)
     cached = _GLOBAL_SCHEDULE_CACHE.get(key)
     if cached is not None:
         return cached

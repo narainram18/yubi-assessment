@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import decimal
 import itertools
+import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -259,15 +260,12 @@ def _load_cached(resolved_path: Path, mtime_ns: int) -> ConventionRegistry:
 
 
 def load_registry(path: Path | str | None = None) -> ConventionRegistry:
-    """Load the convention registry from ``config/conventions.yaml`` or a custom path."""
+    """Load conventions from ``path``, ``YUBIPRICE_CONFIG``, or ``config/conventions.yaml``."""
     if path is None:
-        mtime_ns = _DEFAULT_CONFIG_RESOLVED.stat().st_mtime_ns
-        return _load_cached(_DEFAULT_CONFIG_RESOLVED, mtime_ns)
+        env_cfg = os.environ.get("YUBIPRICE_CONFIG")
+        resolved = Path(env_cfg).resolve() if env_cfg else _DEFAULT_CONFIG_RESOLVED
+        mtime_ns = resolved.stat().st_mtime_ns
+        return _load_cached(resolved, mtime_ns)
     target = Path(path).resolve()
-    data = yaml.safe_load(target.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise UnknownConvention(
-            f"Malformed conventions registry at {target}",
-            context={"path": str(target)},
-        )
-    return _parse_registry(data, target)
+    mtime_ns = target.stat().st_mtime_ns
+    return _load_cached(target, mtime_ns)
