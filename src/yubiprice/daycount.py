@@ -109,7 +109,7 @@ def _year_frac_act_act_isda(start: dt.date, end: dt.date, ctx: decimal.Context) 
     return total
 
 
-def _year_frac_act_act_icma(
+def icma_subintervals(
     start: dt.date,
     end: dt.date,
     *,
@@ -117,9 +117,8 @@ def _year_frac_act_act_icma(
     ref_end: dt.date | None,
     frequency: int,
     eom: bool,
-    ctx: decimal.Context,
-) -> Decimal:
-    """ACT/ACT ICMA (Rule 251) with notional regular sub-period splitting for stubs."""
+) -> list[tuple[int, int]]:
+    """Return ``(sub_days, period_days)`` integer pairs for ACT/ACT ICMA."""
     if 12 % frequency != 0:
         raise InvalidSchedule(
             f"ICMA requires frequency dividing 12 months cleanly; got {frequency}",
@@ -138,27 +137,24 @@ def _year_frac_act_act_icma(
         # Allow +/- 5 days around one notional step for unadjusted/adjusted reference spans,
         # while multi-period long stubs (e.g. 9m/12m for semi-annual) fall through to grid split.
         if one_period_forward >= ref_end - dt.timedelta(days=5):
-            ref_days = Decimal((ref_end - ref_start).days)
+            ref_days = (ref_end - ref_start).days
             if ref_days <= 0:
                 raise InvalidSchedule(
                     "Invalid zero-length reference period for ACT/ACT ICMA",
                     context={"ref_start": ref_start.isoformat(), "ref_end": ref_end.isoformat()},
                 )
-            denom = ctx.multiply(Decimal(frequency), ref_days)
-            return ctx.divide(Decimal((end - start).days), denom)
+            return [((end - start).days, ref_days)]
 
     # Multi-period or long-stub notional grid anchored at ref_end (or forward from ref_start/start).
     anchor = ref_end if ref_end is not None else end
     anchor_eom = eom and _is_end_of_month(anchor)
 
     if ref_end is not None:
-        # Walk backward from anchor until we cover start (long stub or prior partial).
         grid: list[dt.date] = [anchor]
         k = 1
         while grid[0] > start:
             grid.insert(0, _shift_months(anchor, -k * step_months, eom=anchor_eom))
             k += 1
-        # If end extends beyond anchor, walk forward too.
         k_fwd = 1
         while grid[-1] < end:
             grid.append(_shift_months(anchor, k_fwd * step_months, eom=anchor_eom))
@@ -172,18 +168,41 @@ def _year_frac_act_act_icma(
             grid.append(_shift_months(base, k * step_months, eom=base_eom))
             k += 1
 
-    total = Decimal(0)
-    freq_dec = Decimal(frequency)
+    pairs: list[tuple[int, int]] = []
     for idx in range(len(grid) - 1):
         p_start = grid[idx]
         p_end = grid[idx + 1]
         sub_start = max(start, p_start)
         sub_end = min(end, p_end)
         if sub_end > sub_start:
-            sub_days = Decimal((sub_end - sub_start).days)
-            period_days = Decimal((p_end - p_start).days)
-            part = ctx.divide(sub_days, ctx.multiply(freq_dec, period_days))
-            total = ctx.add(total, part)
+            pairs.append(((sub_end - sub_start).days, (p_end - p_start).days))
+    return pairs
+
+
+def _year_frac_act_act_icma(
+    start: dt.date,
+    end: dt.date,
+    *,
+    ref_start: dt.date | None,
+    ref_end: dt.date | None,
+    frequency: int,
+    eom: bool,
+    ctx: decimal.Context,
+) -> Decimal:
+    """ACT/ACT ICMA (Rule 251) with notional regular sub-period splitting for stubs."""
+    pairs = icma_subintervals(
+        start,
+        end,
+        ref_start=ref_start,
+        ref_end=ref_end,
+        frequency=frequency,
+        eom=eom,
+    )
+    total = Decimal(0)
+    freq_dec = Decimal(frequency)
+    for sub_days, period_days in pairs:
+        part = ctx.divide(Decimal(sub_days), ctx.multiply(freq_dec, Decimal(period_days)))
+        total = ctx.add(total, part)
     return total
 
 
