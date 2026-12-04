@@ -1,0 +1,17 @@
+{
+  "bond_id": "IN-CORP-CALL-2030-SYN",
+  "bond_type": "fixed_bullet",
+  "face_value": "100",
+  "coupon_rate": "0.0800",
+  "issue_date": "2025-01-15",
+  "maturity_date": "2030-01-15",
+  "frequency": 2,
+  "day_count": "ACT/ACT ICMA",
+  "business_day_convention": "Modified Following",
+  "calendar": "IN",
+  "call_schedule": [
+    { "date": "2027-01-15", "price": "101.00" },
+    { "date": "2028-01-15", "price": "100.50" },
+    { "date": "2029-01-15", "price": "100.00" }
+  ]
+}

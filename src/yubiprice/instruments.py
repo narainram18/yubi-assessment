@@ -80,6 +80,65 @@ class PrincipalPayment(BaseModel):
         return amt
 
 
+class OptionScheduleItem(BaseModel):
+    """Single embedded call or put exercise event (date and clean redemption price)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    date: dt.date
+    price: Decimal
+
+    @field_validator("price", mode="before")
+    @classmethod
+    def _validate_price(cls, value: Any) -> Decimal:
+        px = _coerce_decimal(value, field_name="price")
+        if px <= 0:
+            raise InvalidSchedule(
+                f"Option redemption price must be strictly positive, got {px}",
+                context={"price": str(px)},
+            )
+        return px
+
+
+def _validate_option_schedule(
+    kind: str,
+    items: tuple[OptionScheduleItem, ...] | None,
+    issue_date: dt.date,
+    maturity_date: dt.date,
+) -> None:
+    if items is None:
+        return
+    if not items:
+        raise InvalidSchedule(
+            f"{kind}_schedule cannot be empty when supplied; omit or pass None instead",
+            context={"schedule": kind},
+        )
+    prev_date: dt.date | None = None
+    for item in items:
+        if item.date <= issue_date or item.date >= maturity_date:
+            raise InvalidSchedule(
+                f"{kind}_schedule date {item.date.isoformat()} must fall strictly between "
+                f"issue_date {issue_date.isoformat()} and "
+                f"maturity_date {maturity_date.isoformat()}",
+                context={
+                    "schedule": kind,
+                    "date": item.date.isoformat(),
+                    "issue_date": issue_date.isoformat(),
+                    "maturity_date": maturity_date.isoformat(),
+                },
+            )
+        if prev_date is not None and item.date <= prev_date:
+            raise InvalidSchedule(
+                f"{kind}_schedule dates must be strictly increasing",
+                context={
+                    "schedule": kind,
+                    "prev": prev_date.isoformat(),
+                    "curr": item.date.isoformat(),
+                },
+            )
+        prev_date = item.date
+
+
 class BondTermSheet(BaseModel):
     """Strict, immutable bond term-sheet schema."""
 
@@ -100,6 +159,8 @@ class BondTermSheet(BaseModel):
     stub_type: StubChoice = "short_first"
     discounting: DiscountingMethod | None = None
     amortization_schedule: tuple[PrincipalPayment, ...] | None = None
+    call_schedule: tuple[OptionScheduleItem, ...] | None = None
+    put_schedule: tuple[OptionScheduleItem, ...] | None = None
 
     @field_validator("discounting", mode="before")
     @classmethod
@@ -172,6 +233,9 @@ class BondTermSheet(BaseModel):
                 raise InvalidTermSheet("fixed_bullet bond cannot define an amortization_schedule")
         elif self.bond_type == "amortizing" and not self.amortization_schedule:
             raise InvalidTermSheet("amortizing bond requires a non-empty amortization_schedule")
+
+        _validate_option_schedule("call", self.call_schedule, self.issue_date, self.maturity_date)
+        _validate_option_schedule("put", self.put_schedule, self.issue_date, self.maturity_date)
 
         self.validate_with_registry(load_registry())
         return self
