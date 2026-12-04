@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 from decimal import Decimal
+from typing import Any
 
 import numpy as np
 import pytest
@@ -14,6 +16,8 @@ from yubiprice.batch import (
     clear_schedule_cache,
     get_schedule_cache_stats,
     price_batch,
+    term_sheet_hash,
+    term_sheet_key,
     yield_batch,
 )
 from yubiprice.errors import InvalidPriceOrYield, InvalidTermSheet
@@ -283,3 +287,105 @@ def test_batch_chunking_is_bit_identical_to_unchunked() -> None:
 
     with pytest.raises(InvalidTermSheet):
         price_batch(bonds[:5], settles[:5], yields[:5], chunk_size=0)
+
+
+def test_term_sheet_key_and_hash_equality_and_no_10k_collisions() -> None:
+    """Structural key/hash match BondTermSheet equality and have 0 collisions across 10k bonds."""
+    b_a = BondTermSheet(
+        bond_id="EQ-1",
+        bond_type="fixed_bullet",
+        face_value=Decimal("100"),
+        coupon_rate=Decimal("0.050"),
+        issue_date=dt.date(2023, 1, 15),
+        maturity_date=dt.date(2028, 1, 15),
+        frequency=2,
+        day_count="ACT/ACT ICMA",
+    )
+    b_b = BondTermSheet(
+        bond_id="EQ-1",
+        bond_type="fixed_bullet",
+        face_value=Decimal("100.00"),
+        coupon_rate=Decimal("0.05"),
+        issue_date=dt.date(2023, 1, 15),
+        maturity_date=dt.date(2028, 1, 15),
+        frequency=2,
+        day_count="ACT/ACT ICMA",
+    )
+    assert b_a == b_b
+    assert term_sheet_key(b_a) == term_sheet_key(b_b)
+    assert term_sheet_hash(b_a) == term_sheet_hash(b_b)
+
+    b_diff = BondTermSheet(**{**b_a.model_dump(), "coupon_rate": Decimal("0.051")})
+    assert term_sheet_key(b_a) != term_sheet_key(b_diff)
+    assert term_sheet_hash(b_a) != term_sheet_hash(b_diff)
+
+    cases = generate_synthetic_bonds(10_000, seed=9090, include_maturity_edge=True)
+    keys = {term_sheet_key(c.bond) for c in cases}
+    hashes = {term_sheet_hash(c.bond) for c in cases}
+    assert len(keys) == 10_000
+    assert len(hashes) == 10_000
+
+
+def test_batch_preserves_exact_golden_hash_before_and_after_optimization() -> None:
+    """Phase 8b optimizations keep IEEE-754 batch price & yield outputs bit-identical."""
+    cases = generate_synthetic_bonds(500, seed=8842, include_maturity_edge=True)
+    bonds = [c.bond for c in cases]
+    settles = [c.settlement_date for c in cases]
+    yields = [float(c.yield_rate) for c in cases]
+
+    res_uncached = price_batch(bonds, settles, yields, use_cache=False)
+    res_cached = price_batch(bonds, settles, yields, use_cache=True)
+    expected_price_hash = "e498a1de31ff1b4c5e83251913fbe32c1e47f390eacdabea971be8fd9f472a79"
+    assert res_uncached.golden_hash() == expected_price_hash
+    assert res_cached.golden_hash() == expected_price_hash
+
+    non_mat = [i for i, c in enumerate(cases) if c.settlement_date < c.bond.maturity_date]
+    yb = [bonds[i] for i in non_mat]
+    ys = [settles[i] for i in non_mat]
+    yc = [float(res_uncached.clean_price[i]) for i in non_mat]
+    yres = yield_batch(yb, ys, yc, use_cache=True)
+    h = hashlib.sha256()
+    h.update(yres.ok_mask.tobytes())
+    h.update(yres.yield_rate.tobytes())
+    expected_yield_hash = "51492bb229fe5b0664408de70b26e80115467f518c7de6d95d77d48bd11abf5f"
+    assert h.hexdigest() == expected_yield_hash
+
+
+def test_batch_warm_cache_avoids_repeated_schedule_and_path_resolution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Warm-cache batch avoids generate_schedule and per-row load_registry/load_calendar."""
+    import yubiprice.fast.engine as fast_eng
+    import yubiprice.instruments as inst_mod
+    from yubiprice.config import load_registry
+    from yubiprice.schedule import generate_schedule
+
+    reg = load_registry()
+    cases = generate_synthetic_bonds(60, seed=31337, registry=reg)
+    assert any(c.bond.bond_type == "amortizing" for c in cases)
+    bonds = [c.bond for c in cases]
+    settles = [c.settlement_date for c in cases]
+    yields = [float(c.yield_rate) for c in cases]
+
+    clear_schedule_cache()
+    _ = price_batch(bonds, settles, yields, use_cache=True, registry=reg)
+
+    calls: dict[str, int] = {"sched": 0, "reg": 0}
+    real_sched = generate_schedule
+
+    def _counting_sched(*args: Any, **kwargs: Any) -> Any:
+        calls["sched"] += 1
+        return real_sched(*args, **kwargs)
+
+    def _counting_reg(*args: Any, **kwargs: Any) -> Any:
+        calls["reg"] += 1
+        return reg
+
+    monkeypatch.setattr(fast_eng, "generate_schedule", _counting_sched)
+    monkeypatch.setattr(inst_mod, "generate_schedule", _counting_sched)
+    monkeypatch.setattr(inst_mod, "load_registry", _counting_reg)
+
+    res = price_batch(bonds, settles, yields, use_cache=True, registry=reg)
+    assert res.succeeded == len(cases)
+    assert calls["sched"] == 0
+    assert calls["reg"] == 0

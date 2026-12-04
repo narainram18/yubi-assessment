@@ -16,6 +16,8 @@ For the full local benchmark suite (`N = 1k..1M`, `>= 5` repeats with median/IQR
 make bench
 ```
 
+> **Performance scope note:** The vectorized `float64` engine (`fast` / `batch.py`) targets multi-bond portfolios (delivering ~17x–100x+ batch speedups over `Decimal` at `1e-15`–`1e-13` parity). For single-bond (`N = 1`) scalar calls, matrix setup/packing matches or slightly trails the scalar `Decimal` engine rather than speeding it up.
+
 ## Architecture Flow
 
 ```text

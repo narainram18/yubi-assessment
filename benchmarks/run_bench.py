@@ -38,6 +38,7 @@ if str(_SRC_DIR) not in sys.path:
 
 from yubiprice.batch import (  # noqa: E402
     BatchPricingResult,
+    _coerce_term_sheet_fast,
     _get_or_build_terms,
     _normalize_batch_inputs,
     _resolve_scalar_f64,
@@ -47,6 +48,7 @@ from yubiprice.batch import (  # noqa: E402
     price_batch,
     yield_batch,
 )
+from yubiprice.calendar import preload_calendars  # noqa: E402
 from yubiprice.config import ConventionRegistry, load_registry  # noqa: E402
 from yubiprice.fast.engine import (  # noqa: E402
     FastTermData,
@@ -55,7 +57,7 @@ from yubiprice.fast.engine import (  # noqa: E402
     price_fast_matrices,
     solve_yield_fast_batch,
 )
-from yubiprice.instruments import BondTermSheet, validate_term_sheet  # noqa: E402
+from yubiprice.instruments import BondTermSheet  # noqa: E402
 from yubiprice.marketdata import SyntheticBondCase, generate_synthetic_bonds  # noqa: E402
 from yubiprice.reference.engine import price_bond  # noqa: E402
 from yubiprice.risk import compute_risk  # noqa: E402
@@ -949,6 +951,7 @@ def _run_breakdown_pass(
     reg: ConventionRegistry,
 ) -> dict[str, float]:
     n, settle_seq = _normalize_batch_inputs(bonds, settles, yields, "yields", chunk_size)
+    cal_map = preload_calendars(reg)
     t_val_terms = 0.0
     t_pack = 0.0
     t_math = 0.0
@@ -973,10 +976,12 @@ def _run_breakdown_pass(
 
         t0 = time.perf_counter()
         for i in range(start, end):
-            bond = validate_term_sheet(bonds[i], registry=reg)
+            bond = _coerce_term_sheet_fast(bonds[i])
             settle_d = _resolve_settlement_item(settle_seq[i])
             y_val = _resolve_scalar_f64(yields[i], "yield")
-            terms = _get_or_build_terms(bond, settle_d, None, reg, use_cache)
+            terms = _get_or_build_terms(
+                bond, settle_d, None, reg, use_cache, cal_map=cal_map
+            )
             valid_indices.append(i)
             valid_terms.append(terms)
             valid_yields.append(y_val)
@@ -1327,6 +1332,12 @@ def _render_markdown(payload: dict[str, Any]) -> str:
         "## Scalar Latency (per bond, median / IQR across sweeps)",
         "",
         (
+            "> **Note:** The fast engine is a vectorized batch engine (`pack_batch_matrices` + "
+            "`price_fast_matrices`); for a single bond (`N = 1`), matrix setup matches or "
+            "slightly trails the scalar `Decimal` engine rather than speeding it up."
+        ),
+        "",
+        (
             "| Operation | Ref p50 (ms) | Ref p95 (ms) | Ref p99 (ms) | "
             "Fast p50 (ms) | Fast p95 (ms) | Fast p99 (ms) | Speedup (p50) |"
         ),
@@ -1513,7 +1524,105 @@ def _render_markdown(payload: dict[str, Any]) -> str:
             f"{r['process_peak_rss_mib']:.2f} | `{r['bit_identical']}` |"
         )
     lines.append("")
+    bva = payload.get("before_vs_after")
+    if isinstance(bva, dict):
+        lines.extend(
+            [
+                (
+                    f"## Before vs After Optimization (Phase 8b vs baseline commit "
+                    f"`{bva['baseline_commit']}`)"
+                ),
+                "",
+                (
+                    "| Metric (N = 100,000) | Before (`"
+                    + str(bva["baseline_commit"])
+                    + "`) | After (`"
+                    + str(env["git_commit"])
+                    + "`) | Speedup / Delta |"
+                ),
+                "|---|---:|---:|---:|",
+            ]
+        )
+        for row in bva["rows"]:
+            lines.append(
+                f"| {row['metric']} | {row['before']} | {row['after']} | {row['delta']} |"
+            )
+        lines.append("")
     return "\n".join(lines)
+
+
+def _compute_before_vs_after(
+    baseline_path: Path,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    base = json.loads(baseline_path.read_text(encoding="utf-8"))
+    base_commit = str(base.get("environment", {}).get("git_commit", "unknown"))
+
+    def _find_100k_price(doc: dict[str, Any]) -> dict[str, Any]:
+        for r in doc["batch_throughput"]["fast_price"]:
+            if int(r["n"]) == 100_000:
+                return dict(r)
+        return dict(doc["batch_throughput"]["fast_price"][-1])
+
+    b_p100 = _find_100k_price(base)
+    a_p100 = _find_100k_price(payload)
+    b_cold_ov = base["cache_impact"]["overlapping_portfolio"]
+    a_cold_ov = payload["cache_impact"]["overlapping_portfolio"]
+    b_cold_s = float(b_cold_ov["use_cache_false_median_s"])
+    a_cold_s = float(a_cold_ov["use_cache_false_median_s"])
+    b_cold_bps = float(b_cold_ov["n"]) / b_cold_s
+    a_cold_bps = float(a_cold_ov["n"]) / a_cold_s
+    b_bd_warm = base["time_breakdown"]["warm_cached"]
+    a_bd_warm = payload["time_breakdown"]["warm_cached"]
+    b_bd_cold = base["time_breakdown"]["cold_uncached"]
+    a_bd_cold = payload["time_breakdown"]["cold_uncached"]
+
+    b_bps = float(b_p100["throughput_median_bps"])
+    a_bps = float(a_p100["throughput_median_bps"])
+    b_el = float(b_p100["elapsed_median_s"])
+    a_el = float(a_p100["elapsed_median_s"])
+    b_cold_tot = float(b_bd_cold["total_s"]["median"])
+    a_cold_tot = float(a_bd_cold["total_s"]["median"])
+    b_warm_tot = float(b_bd_warm["total_s"]["median"])
+    a_warm_tot = float(a_bd_warm["total_s"]["median"])
+
+    return {
+        "baseline_commit": base_commit,
+        "rows": [
+            {
+                "metric": "Warm `price_batch` 100k throughput (bonds/s)",
+                "before": f"{b_bps:,.1f} ({b_el:.4f}s)",
+                "after": f"{a_bps:,.1f} ({a_el:.4f}s)",
+                "delta": f"{a_bps / b_bps:.2f}x",
+            },
+            {
+                "metric": "Cold `use_cache=False` 100k throughput (bonds/s)",
+                "before": f"{b_cold_bps:,.1f} ({b_cold_s:.4f}s)",
+                "after": f"{a_cold_bps:,.1f} ({a_cold_s:.4f}s)",
+                "delta": f"{a_cold_bps / b_cold_bps:.2f}x",
+            },
+            {
+                "metric": "Cold breakdown: Validation + Terms share / total (s)",
+                "before": (
+                    f"{b_bd_cold['share_pct']['validation_and_terms']:.1f}% ({b_cold_tot:.4f}s)"
+                ),
+                "after": (
+                    f"{a_bd_cold['share_pct']['validation_and_terms']:.1f}% ({a_cold_tot:.4f}s)"
+                ),
+                "delta": f"{b_cold_tot / a_cold_tot:.2f}x",
+            },
+            {
+                "metric": "Warm breakdown: Validation + Terms share / total (s)",
+                "before": (
+                    f"{b_bd_warm['share_pct']['validation_and_terms']:.1f}% ({b_warm_tot:.4f}s)"
+                ),
+                "after": (
+                    f"{a_bd_warm['share_pct']['validation_and_terms']:.1f}% ({a_warm_tot:.4f}s)"
+                ),
+                "delta": f"{b_warm_tot / a_warm_tot:.2f}x",
+            },
+        ],
+    }
 
 
 def run_benchmark(
@@ -1526,6 +1635,7 @@ def run_benchmark(
     raw_dir: Path | None = None,
     write_raw: bool = True,
     tag: str = "auto",
+    baseline_json: Path | None = None,
 ) -> dict[str, Any]:
     """Execute full or quick benchmark suite and write JSON/Markdown reports."""
     reg = load_registry()
@@ -1585,6 +1695,8 @@ def run_benchmark(
         "cprofile_top_bottlenecks": cprofile,
         "chunk_sweep": sweep,
     }
+    if baseline_json is not None and baseline_json.exists():
+        payload["before_vs_after"] = _compute_before_vs_after(baseline_json, payload)
     _assert_all_finite(payload)
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -1651,6 +1763,12 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default="auto",
         help="Environment tag written into report metadata (auto, native, docker).",
     )
+    parser.add_argument(
+        "--baseline-json",
+        type=Path,
+        default=None,
+        help="Optional prior summary.json path to generate a before-vs-after comparison table.",
+    )
     return parser.parse_args(argv)
 
 
@@ -1666,6 +1784,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         raw_dir=args.raw_dir,
         write_raw=not bool(args.no_raw),
         tag=str(args.tag),
+        baseline_json=args.baseline_json,
     )
     mode = payload["dataset"]["mode"]
     tag_val = payload["environment"]["tag"]
