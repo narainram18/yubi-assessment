@@ -96,12 +96,9 @@ class BusinessCalendar:
         return self.add_business_days(base, lag)
 
 
-def _read_holidays_csv(path: Path, calendar_name: str) -> frozenset[dt.date]:
-    if not path.exists():
-        raise UnknownCalendar(
-            f"Holiday CSV file not found for calendar {calendar_name!r}: {path}",
-            context={"calendar": calendar_name, "path": str(path)},
-        )
+@lru_cache(maxsize=32)
+def _read_holidays_cached(path: Path, calendar_name: str, mtime_ns: int) -> frozenset[dt.date]:
+    del mtime_ns
     lines = [
         line
         for line in path.read_text(encoding="utf-8").splitlines()
@@ -116,9 +113,19 @@ def _read_holidays_csv(path: Path, calendar_name: str) -> frozenset[dt.date]:
     return frozenset(dates)
 
 
+def _read_holidays_csv(path: Path, calendar_name: str) -> frozenset[dt.date]:
+    if not path.exists():
+        raise UnknownCalendar(
+            f"Holiday CSV file not found for calendar {calendar_name!r}: {path}",
+            context={"calendar": calendar_name, "path": str(path)},
+        )
+    return _read_holidays_cached(path, calendar_name, path.stat().st_mtime_ns)
+
+
 @lru_cache(maxsize=16)
-def _load_default_calendar(name: str, registry_path: Path) -> BusinessCalendar:
-    reg = load_registry(registry_path if registry_path != load_registry().source_path else None)
+def _load_default_calendar(name: str, reg_id: int, mtime_ns: int) -> BusinessCalendar:
+    del reg_id, mtime_ns
+    reg = load_registry()
     spec = reg.require_calendar(name)
     holidays = _read_holidays_csv(spec.file, name) if spec.file is not None else frozenset()
     return BusinessCalendar(
@@ -137,9 +144,14 @@ def load_calendar(
     """Load a ``BusinessCalendar`` registered in ``config/conventions.yaml``."""
     reg = registry if registry is not None else load_registry()
     cal_name = name if name is not None else reg.defaults.calendar
-    if registry is None or registry is load_registry():
-        return _load_default_calendar(cal_name, reg.source_path)
     spec = reg.require_calendar(cal_name)
+    if registry is None:
+        cal_mtime = (
+            spec.file.stat().st_mtime_ns
+            if spec.file is not None and spec.file.exists()
+            else 0
+        )
+        return _load_default_calendar(cal_name, reg.instance_id, cal_mtime)
     holidays = _read_holidays_csv(spec.file, cal_name) if spec.file is not None else frozenset()
     return BusinessCalendar(
         name=cal_name,
@@ -147,3 +159,8 @@ def load_calendar(
         holidays=holidays,
         registry=reg,
     )
+
+
+def preload_calendars(registry: ConventionRegistry) -> dict[str, BusinessCalendar]:
+    """Load all calendars defined in ``registry`` once for zero-I/O batch loops."""
+    return {name: load_calendar(name, registry=registry) for name in registry.calendars}

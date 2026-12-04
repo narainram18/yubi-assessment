@@ -8,7 +8,8 @@ in data rather than hardcoded logic.
 from __future__ import annotations
 
 import decimal
-from dataclasses import dataclass
+import itertools
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,12 @@ import yaml
 from yubiprice.errors import UnknownCalendar, UnknownConvention
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "conventions.yaml"
+_DEFAULT_CONFIG_RESOLVED = DEFAULT_CONFIG_PATH.resolve()
+_REGISTRY_ID_COUNTER = itertools.count(1)
+
+
+def _next_registry_id() -> int:
+    return next(_REGISTRY_ID_COUNTER)
 
 _ROUNDING_MODES: dict[str, str] = {
     "ROUND_HALF_UP": decimal.ROUND_HALF_UP,
@@ -94,6 +101,7 @@ class ConventionRegistry:
     discounting_methods: tuple[str, ...]
     frequencies: dict[str, int]
     calendars: dict[str, CalendarSpec]
+    instance_id: int = field(default_factory=_next_registry_id, compare=False, repr=False)
 
     def decimal_context(self) -> decimal.Context:
         """Return an explicit high-precision ``decimal.Context`` for reference math."""
@@ -239,7 +247,8 @@ def _parse_registry(raw: dict[str, Any], source_path: Path) -> ConventionRegistr
 
 
 @lru_cache(maxsize=8)
-def _load_cached(resolved_path: Path) -> ConventionRegistry:
+def _load_cached(resolved_path: Path, mtime_ns: int) -> ConventionRegistry:
+    del mtime_ns
     data = yaml.safe_load(resolved_path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise UnknownConvention(
@@ -251,14 +260,14 @@ def _load_cached(resolved_path: Path) -> ConventionRegistry:
 
 def load_registry(path: Path | str | None = None) -> ConventionRegistry:
     """Load the convention registry from ``config/conventions.yaml`` or a custom path."""
-    target = Path(path).resolve() if path is not None else DEFAULT_CONFIG_PATH.resolve()
-    if path is not None:
-        # Bypass cache for explicit custom config paths so live edits take effect immediately.
-        data = yaml.safe_load(target.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            raise UnknownConvention(
-                f"Malformed conventions registry at {target}",
-                context={"path": str(target)},
-            )
-        return _parse_registry(data, target)
-    return _load_cached(target)
+    if path is None:
+        mtime_ns = _DEFAULT_CONFIG_RESOLVED.stat().st_mtime_ns
+        return _load_cached(_DEFAULT_CONFIG_RESOLVED, mtime_ns)
+    target = Path(path).resolve()
+    data = yaml.safe_load(target.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise UnknownConvention(
+            f"Malformed conventions registry at {target}",
+            context={"path": str(target)},
+        )
+    return _parse_registry(data, target)
