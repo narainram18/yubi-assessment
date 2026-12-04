@@ -4,6 +4,9 @@ Usage:
     python -m yubiprice.cli price --bond <path.json> --settlement YYYY-MM-DD --yield 0.0725
     python -m yubiprice.cli yield --bond <path.json> --settlement YYYY-MM-DD --price 99.5
     python -m yubiprice.cli risk --bond <path.json> --settlement YYYY-MM-DD --yield 0.0725
+    python -m yubiprice.cli curve-price --bond <path.json> --curve <curve.json> \
+        --settlement YYYY-MM-DD [--spread 0.005 | --price 99.5]
+    python -m yubiprice.cli ytw --bond <path.json> --settlement YYYY-MM-DD --price 102.5
     python -m yubiprice.cli batch --input <portfolio.json|csv> [--output out.json]
     python -m yubiprice.cli elasticity [--demo] [--input order_book.json]
     python -m yubiprice.cli demo
@@ -23,10 +26,17 @@ from typing import Any
 
 from yubiprice.batch import price_batch
 from yubiprice.config import load_registry
+from yubiprice.curve import (
+    InterpolationMethod,
+    load_curve,
+    price_from_curve,
+    z_spread_from_price,
+)
 from yubiprice.elasticity import OrderBookPoint, analyze_order_book
 from yubiprice.elasticity import main as elasticity_cli_main
 from yubiprice.errors import InvalidPriceOrYield, InvalidTermSheet, YubiPriceError
 from yubiprice.instruments import BondTermSheet, DiscountingMethod
+from yubiprice.optionality import yield_to_worst
 from yubiprice.reference.engine import price_bond
 from yubiprice.risk import compute_risk
 from yubiprice.yield_solver import PriceType, yield_from_price
@@ -144,6 +154,119 @@ def _cmd_risk(args: argparse.Namespace) -> int:
         "dv01": str(rk.dv01),
     }
     _dump_json(payload)
+    return 0
+
+
+def _cmd_curve_price(args: argparse.Namespace) -> int:
+    bond = _load_bond_json(args.bond)
+    curve = load_curve(args.curve)
+    settle = _parse_date(args.settlement)
+    interp: InterpolationMethod | None = args.interpolation
+    allow_extrap: bool = bool(args.allow_flat_extrapolation)
+    if args.price is not None and args.spread is not None:
+        raise InvalidPriceOrYield("Specify either --spread or --price, not both")
+
+    if args.price is not None:
+        target = _parse_decimal(args.price, "price")
+        ptype: PriceType = args.price_type
+        res = z_spread_from_price(
+            bond,
+            settle,
+            curve,
+            target,
+            price_type=ptype,
+            interpolation=interp,
+            allow_flat_extrapolation=allow_extrap,
+        )
+        _dump_json(
+            {
+                "mode": "z_spread",
+                "bond_id": res.bond_id,
+                "curve_id": res.curve_id,
+                "settlement_date": res.settlement_date.isoformat(),
+                "interpolation": res.interpolation,
+                "allow_flat_extrapolation": res.allow_flat_extrapolation,
+                "target_price": str(res.target_price),
+                "price_type": res.price_type,
+                "z_spread": str(res.z_spread),
+                "dirty_price": str(res.dirty_price),
+                "clean_price": str(res.clean_price),
+                "accrued_interest": str(res.accrued_interest),
+                "iterations": res.iterations,
+                "residual": str(res.residual),
+                "method": res.method,
+            }
+        )
+        return 0
+
+    spr = _parse_decimal(args.spread, "spread") if args.spread is not None else Decimal(0)
+    quote = price_from_curve(
+        bond,
+        settle,
+        curve,
+        spr,
+        interpolation=interp,
+        allow_flat_extrapolation=allow_extrap,
+    )
+    _dump_json(
+        {
+            "mode": "price",
+            "bond_id": quote.bond_id,
+            "curve_id": quote.curve_id,
+            "settlement_date": quote.settlement_date.isoformat(),
+            "interpolation": quote.interpolation,
+            "allow_flat_extrapolation": quote.allow_flat_extrapolation,
+            "spread": str(quote.spread),
+            "dirty_price": str(quote.dirty_price),
+            "clean_price": str(quote.clean_price),
+            "accrued_interest": str(quote.accrued_interest),
+            "rounded_clean_price": str(quote.rounded_clean_price),
+        }
+    )
+    return 0
+
+
+def _cmd_ytw(args: argparse.Namespace) -> int:
+    bond = _load_bond_json(args.bond)
+    settle = _parse_date(args.settlement)
+    target = _parse_decimal(args.price, "price")
+    ptype: PriceType = args.price_type
+    disc: DiscountingMethod | None = args.discounting
+    res = yield_to_worst(bond, settle, target, price_type=ptype, discounting=disc)
+    _dump_json(
+        {
+            "bond_id": res.bond_id,
+            "settlement_date": res.settlement_date.isoformat(),
+            "target_price": str(res.target_price),
+            "price_type": res.price_type,
+            "discounting": res.discounting,
+            "ytm": str(res.ytm),
+            "ytw": str(res.ytw),
+            "binding_date": res.binding_date.isoformat(),
+            "binding_type": res.binding_type,
+            "optimal_put_yield": str(res.optimal_put_yield),
+            "best_for_holder_date": res.best_for_holder_date.isoformat(),
+            "best_for_holder_type": res.best_for_holder_type,
+            "call_yields": [
+                {
+                    "date": c.exercise_date.isoformat(),
+                    "redemption_price": str(c.redemption_price),
+                    "yield_rate": str(c.yield_rate),
+                    "iterations": c.iterations,
+                }
+                for c in res.call_yields
+            ],
+            "put_yields": [
+                {
+                    "date": p.exercise_date.isoformat(),
+                    "redemption_price": str(p.redemption_price),
+                    "yield_rate": str(p.yield_rate),
+                    "iterations": p.iterations,
+                }
+                for p in res.put_yields
+            ],
+        }
+    )
     return 0
 
 
@@ -370,6 +493,29 @@ def _build_parser() -> argparse.ArgumentParser:
         "--discounting", choices=["street_periodic", "yearfrac_compounded"], default=None
     )
 
+    p_cp = sub.add_parser(
+        "curve-price", help="Price from continuous zero curve or solve Z-spread (Decimal)."
+    )
+    p_cp.add_argument("--bond", type=Path, required=True, help="Bond term-sheet JSON file.")
+    p_cp.add_argument("--curve", type=Path, required=True, help="Benchmark zero-curve JSON file.")
+    p_cp.add_argument("--settlement", type=str, required=True, help="ISO settlement date.")
+    p_cp.add_argument("--spread", type=str, default=None, help="Continuous Z-spread.")
+    p_cp.add_argument("--price", type=str, default=None, help="Target price to invert Z-spread.")
+    p_cp.add_argument("--price-type", choices=["clean", "dirty"], default="clean")
+    p_cp.add_argument("--interpolation", choices=["linear_zero", "log_linear_df"], default=None)
+    p_cp.add_argument("--allow-flat-extrapolation", action="store_true")
+
+    p_ytw = sub.add_parser(
+        "ytw", help="Solve YTM, YTC/YTP, and Yield-to-Worst for callable/putable bonds (Decimal)."
+    )
+    p_ytw.add_argument("--bond", type=Path, required=True, help="Bond term-sheet JSON file.")
+    p_ytw.add_argument("--settlement", type=str, required=True, help="ISO settlement date.")
+    p_ytw.add_argument("--price", type=str, required=True, help="Target price.")
+    p_ytw.add_argument("--price-type", choices=["clean", "dirty"], default="clean")
+    p_ytw.add_argument(
+        "--discounting", choices=["street_periodic", "yearfrac_compounded"], default=None
+    )
+
     for cmd_name in ("batch", "price-batch"):
         p_batch = sub.add_parser(cmd_name, help="Price a JSON or CSV portfolio via fast batch.")
         p_batch.add_argument("--input", type=Path, required=True, help="Input JSON or CSV file.")
@@ -403,6 +549,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_yield(args)
         if cmd == "risk":
             return _cmd_risk(args)
+        if cmd == "curve-price":
+            return _cmd_curve_price(args)
+        if cmd == "ytw":
+            return _cmd_ytw(args)
         if cmd in ("batch", "price-batch"):
             return _cmd_batch(args)
         if cmd == "elasticity":

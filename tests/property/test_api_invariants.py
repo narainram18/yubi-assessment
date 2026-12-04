@@ -45,11 +45,14 @@ def _reject_nonfinite_constant(token: str) -> Any:
         keys=st.sampled_from(
             [
                 "bond",
+                "curve",
                 "settlement_date",
                 "yield_rate",
+                "spread",
                 "target_price",
                 "price_type",
                 "discounting",
+                "allow_flat_extrapolation",
                 "items",
                 "orders",
                 "seed",
@@ -59,7 +62,9 @@ def _reject_nonfinite_constant(token: str) -> Any:
         values=_FUZZ_VALUES,
         max_size=6,
     ),
-    endpoint=st.sampled_from(["/price", "/yield", "/risk", "/batch", "/elasticity"]),
+    endpoint=st.sampled_from(
+        ["/price", "/yield", "/risk", "/curve-price", "/ytw", "/batch", "/elasticity"]
+    ),
 )
 @settings(max_examples=60)
 def test_property_api_fuzzed_payloads_never_500_or_nan(

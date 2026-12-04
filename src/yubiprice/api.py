@@ -22,13 +22,20 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from yubiprice.batch import price_batch
 from yubiprice.config import load_registry
+from yubiprice.curve import (
+    InterpolationMethod,
+    ZeroCurve,
+    price_from_curve,
+    z_spread_from_price,
+)
 from yubiprice.elasticity import OrderBookPoint, analyze_order_book
-from yubiprice.errors import InvalidPriceOrYield, InvalidTermSheet, YubiPriceError
+from yubiprice.errors import InvalidCurve, InvalidPriceOrYield, InvalidTermSheet, YubiPriceError
 from yubiprice.instruments import BondTermSheet, DiscountingMethod
+from yubiprice.optionality import yield_to_worst
 from yubiprice.reference.engine import decimal_power, price_bond
 from yubiprice.risk import compute_risk
 from yubiprice.yield_solver import PriceType, yield_from_price
@@ -153,6 +160,33 @@ class ElasticityRequest(BaseModel):
     discounting: DiscountingMethod | None = None
     seed: int = 20261206
     n_bootstrap: int = 500
+
+
+class CurvePriceRequest(BaseModel):
+    """Request payload for ``POST /curve-price`` (curve pricing or Z-spread solver)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bond: dict[str, Any]
+    curve: dict[str, Any]
+    settlement_date: dt.date
+    spread: Decimal | str | float | int | None = None
+    target_price: Decimal | str | float | int | None = None
+    price_type: PriceType = "clean"
+    interpolation: InterpolationMethod | None = None
+    allow_flat_extrapolation: bool = False
+
+
+class YieldToWorstRequest(BaseModel):
+    """Request payload for ``POST /ytw`` (callable/putable Yield-to-Worst solver)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bond: dict[str, Any]
+    settlement_date: dt.date
+    target_price: Decimal | str | float | int
+    price_type: PriceType = "clean"
+    discounting: DiscountingMethod | None = None
 
 
 app = FastAPI(
@@ -523,6 +557,143 @@ def post_elasticity(req: ElasticityRequest) -> Response:
         n_bootstrap=req.n_bootstrap,
     )
     return _safe_json(json.loads(rep.model_dump_json()))
+
+
+@app.post("/curve-price")
+def post_curve_price(req: CurvePriceRequest) -> Response:
+    """Price a bond from a zero curve + spread or invert clean/dirty price to Z-spread."""
+    _assert_finite_request(req.bond)
+    _assert_finite_request(req.curve)
+    if req.target_price is not None and req.spread is not None:
+        raise InvalidPriceOrYield("Provide either target_price or spread, not both")
+
+    reg = load_registry()
+    try:
+        bond = BondTermSheet.model_validate(req.bond)
+    except ValidationError as exc:
+        raise InvalidTermSheet(
+            f"Invalid bond term sheet: {exc}", context={"errors": exc.errors()}
+        ) from exc
+    try:
+        curve = ZeroCurve.model_validate(req.curve)
+    except ValidationError as exc:
+        raise InvalidCurve(
+            f"Invalid curve specification: {exc}", context={"errors": exc.errors()}
+        ) from exc
+
+    if req.target_price is not None:
+        target = _to_decimal(req.target_price, "target_price")
+        res = z_spread_from_price(
+            bond,
+            req.settlement_date,
+            curve,
+            target,
+            price_type=req.price_type,
+            interpolation=req.interpolation,
+            allow_flat_extrapolation=req.allow_flat_extrapolation,
+            registry=reg,
+        )
+        return _safe_json(
+            {
+                "mode": "z_spread",
+                "bond_id": res.bond_id,
+                "curve_id": res.curve_id,
+                "settlement_date": res.settlement_date.isoformat(),
+                "interpolation": res.interpolation,
+                "allow_flat_extrapolation": res.allow_flat_extrapolation,
+                "target_price": str(res.target_price),
+                "price_type": res.price_type,
+                "z_spread": str(res.z_spread),
+                "dirty_price": str(res.dirty_price),
+                "clean_price": str(res.clean_price),
+                "accrued_interest": str(res.accrued_interest),
+                "iterations": res.iterations,
+                "residual": str(res.residual),
+                "method": res.method,
+            }
+        )
+
+    spr = _to_decimal(req.spread, "spread") if req.spread is not None else Decimal(0)
+    quote = price_from_curve(
+        bond,
+        req.settlement_date,
+        curve,
+        spr,
+        interpolation=req.interpolation,
+        allow_flat_extrapolation=req.allow_flat_extrapolation,
+        registry=reg,
+    )
+    return _safe_json(
+        {
+            "mode": "price",
+            "bond_id": quote.bond_id,
+            "curve_id": quote.curve_id,
+            "settlement_date": quote.settlement_date.isoformat(),
+            "interpolation": quote.interpolation,
+            "allow_flat_extrapolation": quote.allow_flat_extrapolation,
+            "spread": str(quote.spread),
+            "dirty_price": str(quote.dirty_price),
+            "clean_price": str(quote.clean_price),
+            "accrued_interest": str(quote.accrued_interest),
+            "rounded_clean_price": str(quote.rounded_clean_price),
+        }
+    )
+
+
+@app.post("/ytw")
+def post_ytw(req: YieldToWorstRequest) -> Response:
+    """Solve YTM, YTC/YTP per future exercise date, and holder Yield-to-Worst."""
+    _assert_finite_request(req.bond)
+    reg = load_registry()
+    try:
+        bond = BondTermSheet.model_validate(req.bond)
+    except ValidationError as exc:
+        raise InvalidTermSheet(
+            f"Invalid bond term sheet: {exc}", context={"errors": exc.errors()}
+        ) from exc
+    target = _to_decimal(req.target_price, "target_price")
+    res = yield_to_worst(
+        bond,
+        req.settlement_date,
+        target,
+        price_type=req.price_type,
+        discounting=req.discounting,
+        registry=reg,
+    )
+    return _safe_json(
+        {
+            "bond_id": res.bond_id,
+            "settlement_date": res.settlement_date.isoformat(),
+            "target_price": str(res.target_price),
+            "price_type": res.price_type,
+            "discounting": res.discounting,
+            "ytm": str(res.ytm),
+            "ytw": str(res.ytw),
+            "binding_date": res.binding_date.isoformat(),
+            "binding_type": res.binding_type,
+            "optimal_put_yield": str(res.optimal_put_yield),
+            "best_for_holder_date": res.best_for_holder_date.isoformat(),
+            "best_for_holder_type": res.best_for_holder_type,
+            "call_yields": [
+                {
+                    "date": c.exercise_date.isoformat(),
+                    "redemption_price": str(c.redemption_price),
+                    "yield_rate": str(c.yield_rate),
+                    "iterations": c.iterations,
+                }
+                for c in res.call_yields
+            ],
+            "put_yields": [
+                {
+                    "date": p.exercise_date.isoformat(),
+                    "redemption_price": str(p.redemption_price),
+                    "yield_rate": str(p.yield_rate),
+                    "iterations": p.iterations,
+                }
+                for p in res.put_yields
+            ],
+        }
+    )
 
 
 def main() -> None:

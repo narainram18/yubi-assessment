@@ -53,7 +53,7 @@ make test
 
 - [config/calendars/in_holidays.csv](config/calendars/in_holidays.csv) is a **sample** Indian fixed-income holiday calendar (weekends + labelled national holidays), fully data-driven via [config/conventions.yaml](config/conventions.yaml).
 - [data/oracle/](data/oracle/) stores QuantLib-generated JSON fixtures (created locally via `scripts/gen_oracle.py`) and Excel/LibreOffice hand-check cases (`excel_check_cases.csv`) so the Docker test suite verifies oracle parity without installing QuantLib in the container.
-- [data/sample/](data/sample/) contains **synthetic seeded** sample fixtures ([sample_bond.json](data/sample/sample_bond.json), [sample_portfolio.json](data/sample/sample_portfolio.json), [sample_order_book.json](data/sample/sample_order_book.json)) generated with explicit seeds for regression and demo runs.
+- [data/sample/](data/sample/) contains **synthetic seeded / hand-written** sample fixtures ([sample_bond.json](data/sample/sample_bond.json), [sample_portfolio.json](data/sample/sample_portfolio.json), [sample_order_book.json](data/sample/sample_order_book.json), [curve.json](data/sample/curve.json), [callable_bond.json](data/sample/callable_bond.json)) clearly marked synthetic for regression and demo runs.
 
 ## CLI, FastAPI Service, and Offline UI
 
@@ -64,6 +64,8 @@ make cli ARGS="demo"
 make cli ARGS="price --bond data/sample/sample_bond.json --settlement 2025-04-10 --yield 0.075"
 make cli ARGS="yield --bond data/sample/sample_bond.json --settlement 2025-04-10 --price 98.9970"
 make cli ARGS="risk --bond data/sample/sample_bond.json --settlement 2025-04-10 --yield 0.075"
+make cli ARGS="curve-price --bond data/sample/sample_bond.json --curve data/sample/curve.json --settlement 2025-04-10 --spread 0.005"
+make cli ARGS="ytw --bond data/sample/callable_bond.json --settlement 2025-04-10 --price 103.5"
 make cli ARGS="batch --input data/sample/sample_portfolio.json"
 make cli ARGS="elasticity --demo"
 ```
@@ -78,7 +80,7 @@ make serve
 make serve-local
 ```
 
-- **Endpoints:** `GET /` (offline UI [ui/index.html](ui/index.html)), `GET /health`, `GET /sample`, `POST /price`, `POST /yield`, `POST /risk`, `POST /batch` (bounded, per-row isolation), and `POST /elasticity`. Typed domain failures map to HTTP `422` without `NaN`/`inf`.
+- **Endpoints:** `GET /` (offline UI [ui/index.html](ui/index.html)), `GET /health`, `GET /sample`, `POST /price`, `POST /yield`, `POST /risk`, `POST /curve-price`, `POST /ytw`, `POST /batch` (bounded, per-row isolation), and `POST /elasticity`. Typed domain failures map to HTTP `422` without `NaN`/`inf`.
 - **Offline UI:** Zero external CDNs, fonts, or third-party scripts; loads conventions/samples from `/health` and `/sample`, renders inline SVG Price–Yield and Primary-Issue Demand curves, supports light/dark themes, and escapes all dynamic values safely via `textContent`.
 
 ![Valuation Workbench Light Mode](docs/screenshots/ui_pricing.png)
@@ -91,3 +93,12 @@ make serve-local
 - Includes a secondary local log-log (`ln Q = alpha + eps * ln P`) constant-elasticity estimator strictly for local sensitivity diagnostics (not revenue maximization, as constant-elasticity curves have no interior optimum).
 - **Assumptions & limits:** sample order books are **synthetic**; linear demand is a local approximation bounded strictly by $Q(P) > 0$ ($P < a/b$) and cannot capture sudden institutional cliff demand or regime breaks outside the observed quote range.
 - Run demo directly: `python -m yubiprice.elasticity --demo` (also executed automatically inside `make run`).
+
+## Curve Spreads & Embedded Optionality (Decimal Reference Engine)
+
+- **Zero Curve & Z-Spread (`yubiprice.curve`):**
+  - Benchmark zero curves ([data/sample/curve.json](data/sample/curve.json) is **SYNTHETIC** sample data) define **continuously compounded** zero rates $r(t)$ on `ACT/365F` year fractions $t$ measured from settlement, with selectable interpolation (`linear_zero` on $r(t)$ or `log_linear_df` on $\ln DF(t) = -r(t) t$). Short-end tenors $0 \le t \le t_0$ hold $r_0$ flat; tenors $t > t_{\max}$ raise `InvalidCurve` unless `allow_flat_extrapolation=True` is explicitly set.
+  - Bond present value with continuous Z-spread $s$ is $P_{\text{dirty}}(s) = \sum_k CF_k \, DF(t_k) \, e^{-s t_k}$, inverted cleanly by bracketed pure-`Decimal` Brent + Newton polishing (`z_spread_from_price`). Notice continuous curve/spread compounding differs intentionally from `price_bond`'s periodic YTM ($y = f(e^{(r+s)/f}-1)$ on flat continuous rate $r+s$ under `ACT/365F` + `yearfrac_compounded`).
+- **Callable / Putable Bonds & YTW (`yubiprice.optionality`):**
+  - `BondTermSheet` accepts optional strictly ordered `call_schedule` and `put_schedule` (`issue_date < date < maturity_date`, positive clean redemption prices).
+  - Each future exercise date ($T_e > s$; expired dates $\le s$ are skipped) evaluates truncated cash flows ending at $T_e$ with redemption price (plus short-stub coupon interest if $T_e$ falls mid-period). Issuer calls cap upside so holder Yield-to-Worst satisfies $\text{YTW} = \min(\text{YTM}, \{\text{YTC}_i\}) \le \text{YTM}$, while holder puts are reported per put date and summarized via $\max(\text{YTM}, \{\text{YTP}_j\})$ (`optimal_put_yield`). Reference engine only (`fast`/batch remains unextended for embedded options).
