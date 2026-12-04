@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import decimal
 import hashlib
+import threading
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -122,37 +123,42 @@ class BatchYieldResult:
 
 
 class _ScheduleCache:
-    """Bounded deterministic LRU cache for precomputed ``FastTermData``."""
+    """Bounded deterministic thread-safe LRU cache for precomputed ``FastTermData``."""
 
     def __init__(self, max_size: int = _CACHE_MAX_SIZE) -> None:
         self._max_size = max_size
+        self._lock = threading.RLock()
         self._store: OrderedDict[tuple[Any, ...], FastTermData] = OrderedDict()
         self.hits = 0
         self.misses = 0
 
     def get(self, key: tuple[Any, ...]) -> FastTermData | None:
-        val = self._store.get(key)
-        if val is not None:
-            self._store.move_to_end(key)
-            self.hits += 1
-        else:
-            self.misses += 1
-        return val
+        with self._lock:
+            val = self._store.get(key)
+            if val is not None:
+                self._store.move_to_end(key)
+                self.hits += 1
+            else:
+                self.misses += 1
+            return val
 
     def put(self, key: tuple[Any, ...], val: FastTermData) -> None:
-        if key in self._store:
-            self._store.move_to_end(key)
-        self._store[key] = val
-        if len(self._store) > self._max_size:
-            self._store.popitem(last=False)
+        with self._lock:
+            if key in self._store:
+                self._store.move_to_end(key)
+            self._store[key] = val
+            if len(self._store) > self._max_size:
+                self._store.popitem(last=False)
 
     def clear(self) -> None:
-        self._store.clear()
-        self.hits = 0
-        self.misses = 0
+        with self._lock:
+            self._store.clear()
+            self.hits = 0
+            self.misses = 0
 
     def stats(self) -> dict[str, int]:
-        return {"hits": self.hits, "misses": self.misses, "size": len(self._store)}
+        with self._lock:
+            return {"hits": self.hits, "misses": self.misses, "size": len(self._store)}
 
 
 _GLOBAL_SCHEDULE_CACHE = _ScheduleCache()
