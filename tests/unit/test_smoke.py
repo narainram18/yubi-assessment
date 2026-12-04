@@ -23,6 +23,8 @@ from yubiprice import (
 )
 from yubiprice.config import load_registry
 
+pytestmark = pytest.mark.container
+
 
 def test_package_version_and_registry_smoke() -> None:
     """Package version is set and default conventions registry loads cleanly."""

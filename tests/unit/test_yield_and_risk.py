@@ -75,6 +75,7 @@ def test_discounting_config_option_agreement_and_documented_difference(tmp_path:
         price_bond(icma_bond, settle, y, discounting="magic")  # type: ignore[arg-type]
 
 
+@pytest.mark.container
 def test_yield_solver_clean_and_dirty_and_zero_and_amortizing() -> None:
     """Yield solver recovers exact yields for bullet, zero-coupon, and amortizing bonds."""
     settle = dt.date(2025, 4, 10)
@@ -127,6 +128,7 @@ def test_yield_solver_clean_and_dirty_and_zero_and_amortizing() -> None:
     assert abs(ra.yield_rate - Decimal("0.091")) < Decimal("1e-12")
 
 
+@pytest.mark.container
 def test_risk_metrics_and_bump_dv01_parity() -> None:
     """Analytic Macaulay, modified, convexity, and DV01 match bump DV01."""
     bond = _bullet()
@@ -142,6 +144,7 @@ def test_risk_metrics_and_bump_dv01_parity() -> None:
     assert abs(rm.dv01 - bump) < Decimal("1e-4")
 
 
+@pytest.mark.container
 def test_phase3_modules_forbid_floats_at_runtime_and_ast(repo_root: Path) -> None:
     """yield_solver.py and risk.py reject float arguments and contain zero float AST nodes."""
     bond = _bullet()

@@ -6,6 +6,7 @@ import datetime as dt
 import decimal
 from decimal import Decimal
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -53,6 +54,7 @@ def test_daycount_monotonicity_and_additivity(
             assert abs((yf_left + yf_right) - yf_total) < Decimal("1e-40")
 
 
+@pytest.mark.container
 @given(
     issue=st.dates(min_value=dt.date(2024, 1, 1), max_value=dt.date(2026, 6, 30)),
     months_len=st.integers(min_value=6, max_value=60),
@@ -99,6 +101,7 @@ def test_invariant_i13_payment_dates_business_days_and_increasing(
         prev_pay = period.payment_date
 
 
+@pytest.mark.container
 @given(
     issue=st.dates(min_value=dt.date(2023, 1, 1), max_value=dt.date(2025, 12, 31)),
     tenure_days=st.integers(min_value=180, max_value=1825),

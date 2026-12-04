@@ -81,6 +81,7 @@ calendars:
     assert len(sched) == 4
 
 
+@pytest.mark.container
 def test_daycount_returns_exact_decimal_and_rejects_inverted_dates() -> None:
     """Day-count returns Decimal (never float) and rejects end < start."""
     reg = load_registry()
@@ -95,6 +96,7 @@ def test_daycount_returns_exact_decimal_and_rejects_inverted_dates() -> None:
         year_fraction(dt.date(2025, 5, 1), dt.date(2025, 4, 1), "ACT/365F")
 
 
+@pytest.mark.container
 def test_accrued_interest_uses_year_frac_formula() -> None:
     """Accrued interest follows AI = F * c * YearFrac(p, s) under active convention."""
     reg = load_registry()
@@ -112,6 +114,7 @@ def test_accrued_interest_uses_year_frac_formula() -> None:
         assert abs(ai - expected) < Decimal("1e-40")
 
 
+@pytest.mark.container
 def test_calendar_business_days_and_settlement_lag() -> None:
     """Calendar detects weekends and sample IN holidays and shifts T+n properly."""
     cal = load_calendar("IN")

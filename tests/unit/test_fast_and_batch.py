@@ -50,6 +50,7 @@ def _sample_bond(bond_id: str = "B1", day_count: str = "ACT/ACT ICMA") -> BondTe
     )
 
 
+@pytest.mark.container
 def test_padding_masking_invariance_is_bit_identical() -> None:
     """Changing matrix padding width M must produce bit-identical outputs per bond."""
     b1 = _sample_bond("SHORT", "ACT/ACT ICMA")
@@ -153,6 +154,7 @@ def test_batch_empty_single_duplicate_and_cache_switch() -> None:
     assert get_schedule_cache_stats() == {"hits": 0, "misses": 0, "size": 0}
 
 
+@pytest.mark.container
 def test_batch_per_row_error_isolation_never_poisons_valid_rows() -> None:
     """Invalid/degenerate rows fail with typed errors locally without corrupting good rows."""
     good1 = _sample_bond("GOOD1")

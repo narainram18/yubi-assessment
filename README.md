@@ -8,7 +8,14 @@
 make run
 ```
 
-Runs `docker build` and executes the container verification suite (`pytest -m "not oracle_live and not slow"`), sample portfolio pricing demo (`python -m yubiprice.cli demo`), reduced benchmark (`benchmarks/run_bench.py --quick`), and elasticity demo (`python -m yubiprice.elasticity --demo`) end-to-end in under 3 minutes.
+Runs `docker build` (non-root container `appuser`) and executes the curated fast container subset (`pytest -m "container and not oracle_live and not slow"`, covering core invariants `I1`–`I11`, `I13`, `I15` contract smoke, QuantLib/Excel oracle parity, determinism, and elasticity), sample portfolio pricing demo (`python -m yubiprice.cli demo`), reduced benchmark (`benchmarks/run_bench.py --quick`), and elasticity demo (`python -m yubiprice.elasticity --demo`) end-to-end well under 3 minutes.
+
+To run the full local suite (`pytest -m "not slow"`, including full Hypothesis fuzz sweeps, CLI subprocess matrix, concurrency, and benchmark smoke) or every test including 100k stress checks:
+
+```bash
+make test      # all non-slow unit, property, parity, CLI, API, and smoke tests
+make test-all  # everything including 100k slow parity stress
+```
 
 For the full local benchmark suite (`N = 1k..1M`, `>= 5` repeats with median/IQR, cold/warm `cProfile`, and `1M` chunk sweep -> [benchmarks/results/summary.md](benchmarks/results/summary.md)):
 

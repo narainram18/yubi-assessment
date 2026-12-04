@@ -45,6 +45,7 @@ def _sample_issue_bond() -> BondTermSheet:
     )
 
 
+@pytest.mark.container
 def test_noiseless_linear_recovery_and_revenue_max_at_unit_elasticity() -> None:
     """Noiseless linear quotes recover exact (a, b), P* = a/(2b), and e(P*) == -1."""
     true_a = 1800.0
@@ -149,6 +150,7 @@ def test_planted_loglog_local_elasticity_and_non_memorization() -> None:
     assert abs(fit_a.epsilon - fit_b.epsilon) > 0.8
 
 
+@pytest.mark.container
 def test_bootstrap_determinism_and_row_order_invariance() -> None:
     """Same seed produces bit-identical CI; shuffled rows produce identical OLS parameters."""
     book = list(

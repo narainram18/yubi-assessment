@@ -41,6 +41,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
 markers = [
+    "container: fast core invariant subset executed inside Docker make run",
     "oracle_live: optional live QuantLib comparison tests (skipped when QuantLib is absent)",
     "slow: long-running stress or 100k parity tests",
 ]

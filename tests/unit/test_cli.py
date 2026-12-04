@@ -9,6 +9,8 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from yubiprice.reference.engine import price_bond
 from yubiprice.risk import compute_risk
 from yubiprice.yield_solver import yield_from_price
@@ -27,6 +29,7 @@ def _run_cli(repo_root: Path, args: list[str]) -> subprocess.CompletedProcess[st
     )
 
 
+@pytest.mark.container
 def test_cli_price_yield_risk_match_reference_engine(repo_root: Path) -> None:
     """CLI price, yield, and risk subcommands emit valid JSON matching Decimal reference."""
     bond_path = repo_root / "data" / "sample" / "sample_bond.json"

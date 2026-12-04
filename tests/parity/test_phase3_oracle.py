@@ -8,10 +8,14 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from yubiprice.instruments import BondTermSheet
 from yubiprice.reference.engine import price_bond
 from yubiprice.risk import compute_risk
 from yubiprice.yield_solver import yield_from_price
+
+pytestmark = pytest.mark.container
 
 
 def test_risk_matches_committed_quantlib_oracle_under_yearfrac_compounded(repo_root: Path) -> None:

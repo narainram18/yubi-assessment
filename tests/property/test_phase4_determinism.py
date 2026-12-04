@@ -6,10 +6,13 @@ import hashlib
 import random
 
 import numpy as np
+import pytest
 
 from yubiprice.batch import price_batch
 from yubiprice.marketdata import generate_synthetic_bonds
 from yubiprice.risk import compute_risk
+
+pytestmark = pytest.mark.container
 
 
 def test_invariant_i10_repeated_runs_and_shuffled_order_bit_identical() -> None:

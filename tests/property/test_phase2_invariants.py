@@ -6,6 +6,7 @@ import datetime as dt
 import decimal
 from decimal import Decimal
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -26,6 +27,7 @@ ALL_DAY_COUNTS = (
 )
 
 
+@pytest.mark.container
 @given(
     # I3 (par property) holds strictly when coupon periods are unstubbed and regular with
     # equal per-period fractions 1/f: ACT/ACT ICMA (always 1/f on regular periods), and
@@ -79,6 +81,7 @@ def test_invariant_i3_par_property_on_regular_equal_period_coupons(
     assert abs(quote.clean_price - face) < Decimal("1e-35")
 
 
+@pytest.mark.container
 @given(
     bond_type=st.sampled_from(("fixed_bullet", "zero_coupon")),
     issue=st.dates(min_value=dt.date(2022, 1, 1), max_value=dt.date(2025, 12, 31)),
@@ -127,6 +130,7 @@ def test_invariant_i5_dirty_equals_clean_plus_accrued_exact(
         assert quote.dirty_price == quote.clean_price + quote.accrued_interest
 
 
+@pytest.mark.container
 @given(
     weights=st.lists(st.integers(min_value=1, max_value=500), min_size=2, max_size=10),
     freq=st.sampled_from((1, 2, 4)),
@@ -166,6 +170,7 @@ def test_invariant_i6_sum_of_scheduled_principal_equals_face(
     assert sum((cf.principal for cf in cfs), Decimal(0)) == face
 
 
+@pytest.mark.container
 @given(
     issue=st.dates(min_value=dt.date(2023, 1, 1), max_value=dt.date(2025, 12, 31)),
     tenure_days=st.integers(min_value=60, max_value=3650),

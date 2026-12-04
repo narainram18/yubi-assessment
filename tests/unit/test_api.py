@@ -8,6 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from yubiprice.api import MAX_BATCH_SIZE, app
@@ -25,6 +26,7 @@ def _sample_bond_dict(repo_root: Path) -> dict[str, Any]:
     )
 
 
+@pytest.mark.container
 def test_api_health_and_sample_endpoints(repo_root: Path) -> None:
     """GET /health and /sample report live conventions and sample fixtures from disk."""
     r_health = client.get("/health")
@@ -42,6 +44,7 @@ def test_api_health_and_sample_endpoints(repo_root: Path) -> None:
     assert len(sample["sample_portfolio"]["items"]) >= 3
 
 
+@pytest.mark.container
 def test_api_price_yield_risk_match_reference_engine(repo_root: Path) -> None:
     """POST /price, /yield, /risk match authoritative Decimal reference strings."""
     bond_dict = _sample_bond_dict(repo_root)
@@ -138,6 +141,7 @@ def test_api_batch_isolation_size_limit_and_elasticity(repo_root: Path) -> None:
     assert el["yield_equivalent"] is not None
 
 
+@pytest.mark.container
 def test_api_typed_errors_malformed_json_and_nan_rejection(repo_root: Path) -> None:
     """Every YubiPriceError maps cleanly to 422; malformed/NaN payloads never 500 or leak NaN."""
     bond_dict = _sample_bond_dict(repo_root)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 
+import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
@@ -23,6 +24,7 @@ ALL_DAY_COUNTS = (
 )
 
 
+@pytest.mark.container
 @given(
     bond_type=st.sampled_from(("fixed_bullet", "zero_coupon")),
     issue=st.dates(min_value=dt.date(2023, 1, 1), max_value=dt.date(2025, 12, 31)),
@@ -76,6 +78,7 @@ def test_invariant_i1_yield_price_round_trip(
     assert abs(solved.yield_rate - yld) < Decimal("1e-10")
 
 
+@pytest.mark.container
 @given(
     issue=st.dates(min_value=dt.date(2023, 1, 1), max_value=dt.date(2025, 12, 31)),
     tenure_days=st.integers(min_value=120, max_value=2500),
@@ -126,6 +129,7 @@ def test_invariant_i2_price_strictly_decreasing_in_yield(
     assert q1.clean_price > q2.clean_price
 
 
+@pytest.mark.container
 @given(
     issue=st.dates(min_value=dt.date(2023, 1, 1), max_value=dt.date(2025, 12, 31)),
     tenure_days=st.integers(min_value=180, max_value=3650),

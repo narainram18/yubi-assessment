@@ -77,6 +77,7 @@ def _check_parity_batch(
     return stats
 
 
+@pytest.mark.container
 @pytest.mark.parametrize("discounting", ["street_periodic", "yearfrac_compounded"])
 def test_invariant_i11_fast_parity_5k_container_subset(discounting: DiscountingMethod) -> None:
     """I11 (container subset): 2.5k per discounting mode (5k total) vs Decimal reference."""
@@ -87,6 +88,7 @@ def test_invariant_i11_fast_parity_5k_container_subset(discounting: DiscountingM
     )
 
 
+@pytest.mark.container
 def test_fast_matches_reference_on_maturity_and_30_360_degeneracy() -> None:
     """Both engines agree on maturity-date zeros and 30/360 day-30->31 yield error."""
     b_30360 = BondTermSheet(

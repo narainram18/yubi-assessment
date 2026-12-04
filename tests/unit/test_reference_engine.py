@@ -17,6 +17,7 @@ from yubiprice.instruments import BondTermSheet, PrincipalPayment, validate_term
 from yubiprice.reference.engine import PriceQuote, price_bond
 
 
+@pytest.mark.container
 def test_fixed_bullet_cashflows_and_pricing_on_coupon_date() -> None:
     """Settlement on a coupon date gives AI == 0 and dirty == clean."""
     bond = validate_term_sheet(
@@ -74,6 +75,7 @@ def test_settlement_on_maturity_and_one_remaining_cashflow() -> None:
     assert quote_mat.clean_price == Decimal(0)
 
 
+@pytest.mark.container
 def test_amortizing_bond_cashflows_and_pricing() -> None:
     """Amortizing bond computes interest on declining principal and matches manual PV."""
     bond = BondTermSheet(
@@ -109,6 +111,7 @@ def test_amortizing_bond_cashflows_and_pricing() -> None:
     assert abs(quote.clean_price - Decimal("800")) < Decimal("1e-40")
 
 
+@pytest.mark.container
 def test_reference_path_forbids_floats_at_runtime_and_ast(repo_root: Path) -> None:
     """Reference pricing path rejects float arguments and contains no float operations."""
     bond = BondTermSheet(
