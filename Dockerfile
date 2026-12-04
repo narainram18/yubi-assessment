@@ -12,8 +12,9 @@ RUN pip install --no-cache-dir --require-hashes --no-deps -r /app/requirements-t
 COPY config /app/config
 COPY data /app/data
 COPY src /app/src
+COPY ui /app/ui
 COPY tests /app/tests
 COPY benchmarks /app/benchmarks
 COPY pyproject.toml README.md SUBMISSION.md /app/
 
-CMD ["sh", "-c", "python -m pytest -m 'not oracle_live and not slow' && python benchmarks/run_bench.py --quick --no-raw --output-dir /tmp/bench_quick && python -m yubiprice.elasticity --demo"]
+CMD ["sh", "-c", "python -m pytest -m 'not oracle_live and not slow' && python -m yubiprice.cli demo && python benchmarks/run_bench.py --quick --no-raw --output-dir /tmp/bench_quick && python -m yubiprice.elasticity --demo"]
