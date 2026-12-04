@@ -31,10 +31,10 @@ ALL_DAY_COUNTS = (
 @given(
     # I3 (par property) holds strictly when coupon periods are unstubbed and regular with
     # equal per-period fractions 1/f: ACT/ACT ICMA (always 1/f on regular periods), and
-    # 30/360 US or 30E/360 when coupon day <= 28 (avoiding Feb 28/29 EOM distortion).
+    # 30/360 US or 30E/360 when coupon day <= 27 (Feb 28 triggers non-leap Feb EOM in 30/360 US).
     issue_year=st.integers(min_value=2020, max_value=2028),
     issue_month=st.integers(min_value=1, max_value=12),
-    issue_day=st.integers(min_value=1, max_value=28),
+    issue_day=st.integers(min_value=1, max_value=27),
     periods=st.integers(min_value=1, max_value=16),
     freq=st.sampled_from((1, 2, 4, 12)),
     dc=st.sampled_from(("ACT/ACT ICMA", "30/360 US", "30E/360")),

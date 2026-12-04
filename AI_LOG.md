@@ -65,6 +65,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Replaced raw substring scanning in `test_api_invariants.py` with `json.loads(resp.text, parse_constant=...)` + recursive `_assert_no_nonfinite_json`, strictly rejecting any unquoted non-finite JSON constant without false-failing on quoted error strings.
 - Regression test added: Verified via `tests/property/test_api_invariants.py` and `tests/unit/test_api.py::test_api_typed_errors_malformed_json_and_nan_rejection`.
 
+### 2026-12-04 17:08  I3 par-property generator allowed day 28 under 30/360 US non-leap Feb EOM
+- What the AI produced: `tests/property/test_phase2_invariants.py::test_invariant_i3_par_property_on_regular_equal_period_coupons` capped `issue_day` at `28`, assuming day 28 avoided February end-of-month distortion under `30/360 US`.
+- Why it was wrong (root cause): In non-leap years (e.g., `2021-02-28` -> `2021-05-28` for `issue=2020-05-28`, quarterly), Feb 28 is the last day of February, so ISDA/US `30/360` sets `d1 = 30` while `d2 = 28`, producing `88/360` instead of `90/360` (`1/f`). Because coupons are unequal across periods, clean price differs slightly from par (`99.999445` vs `100`).
+- How it was detected (test / review / oracle mismatch): Caught by Hypothesis in `make test` (`issue=2020-05-28, freq=4, periods=4, dc='30/360 US'`).
+- Fix: Tightened `issue_day` upper bound in `test_invariant_i3_par_property_on_regular_equal_period_coupons` from `28` to `27` so generated coupon dates never hit February's last day in either leap or non-leap years.
+- Regression test added: Verified full `make test` (`106` non-slow tests) and `pytest -m container` pass across Hypothesis seeds.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:
