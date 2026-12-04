@@ -1,0 +1,16 @@
+{
+  "curve_id": "IN-BMK-ZERO-SYN-2025",
+  "source": "SYNTHETIC_SAMPLE_DATA",
+  "synthetic": true,
+  "interpolation": "linear_zero",
+  "day_count": "ACT/365F",
+  "nodes": [
+    { "tenor_years": "0.5", "zero_rate": "0.0640" },
+    { "tenor_years": "1.0", "zero_rate": "0.0655" },
+    { "tenor_years": "2.0", "zero_rate": "0.0675" },
+    { "tenor_years": "3.0", "zero_rate": "0.0690" },
+    { "tenor_years": "5.0", "zero_rate": "0.0710" },
+    { "tenor_years": "7.0", "zero_rate": "0.0720" },
+    { "tenor_years": "10.0", "zero_rate": "0.0730" }
+  ]
+}
