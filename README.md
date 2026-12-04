@@ -8,7 +8,7 @@
 make run
 ```
 
-Runs `docker build` and executes the container verification suite (`pytest -m "not oracle_live and not slow"`) plus a quick benchmark (`benchmarks/run_bench.py --quick`) end-to-end in under 3 minutes.
+Runs `docker build` and executes the container verification suite (`pytest -m "not oracle_live and not slow"`), sample portfolio pricing demo (`python -m yubiprice.cli demo`), reduced benchmark (`benchmarks/run_bench.py --quick`), and elasticity demo (`python -m yubiprice.elasticity --demo`) end-to-end in under 3 minutes.
 
 For the full local benchmark suite (`N = 1k..1M`, `>= 5` repeats with median/IQR, cold/warm `cProfile`, and `1M` chunk sweep -> [benchmarks/results/summary.md](benchmarks/results/summary.md)):
 
@@ -46,7 +46,37 @@ make test
 
 - [config/calendars/in_holidays.csv](config/calendars/in_holidays.csv) is a **sample** Indian fixed-income holiday calendar (weekends + labelled national holidays), fully data-driven via [config/conventions.yaml](config/conventions.yaml).
 - [data/oracle/](data/oracle/) stores QuantLib-generated JSON fixtures (created locally via `scripts/gen_oracle.py`) and Excel/LibreOffice hand-check cases (`excel_check_cases.csv`) so the Docker test suite verifies oracle parity without installing QuantLib in the container.
-- [data/sample/](data/sample/) contains **synthetic seeded** sample fixtures ([sample_bond.json](data/sample/sample_bond.json), [sample_order_book.json](data/sample/sample_order_book.json)) generated with explicit seeds for regression and demo runs.
+- [data/sample/](data/sample/) contains **synthetic seeded** sample fixtures ([sample_bond.json](data/sample/sample_bond.json), [sample_portfolio.json](data/sample/sample_portfolio.json), [sample_order_book.json](data/sample/sample_order_book.json)) generated with explicit seeds for regression and demo runs.
+
+## CLI, FastAPI Service, and Offline UI
+
+### CLI Examples (`python -m yubiprice.cli` / `make cli`)
+
+```bash
+make cli ARGS="demo"
+make cli ARGS="price --bond data/sample/sample_bond.json --settlement 2025-04-10 --yield 0.075"
+make cli ARGS="yield --bond data/sample/sample_bond.json --settlement 2025-04-10 --price 98.9970"
+make cli ARGS="risk --bond data/sample/sample_bond.json --settlement 2025-04-10 --yield 0.075"
+make cli ARGS="batch --input data/sample/sample_portfolio.json"
+make cli ARGS="elasticity --demo"
+```
+
+### Local API & Offline UI (`make serve` / `make serve-local`)
+
+```bash
+# Containerized UI + API bound locally to 127.0.0.1:8000 (Docker binds 0.0.0.0 inside container)
+make serve
+
+# Or run natively bound strictly to 127.0.0.1:8000 (local unauthenticated demo service)
+make serve-local
+```
+
+- **Endpoints:** `GET /` (offline UI [ui/index.html](ui/index.html)), `GET /health`, `GET /sample`, `POST /price`, `POST /yield`, `POST /risk`, `POST /batch` (bounded, per-row isolation), and `POST /elasticity`. Typed domain failures map to HTTP `422` without `NaN`/`inf`.
+- **Offline UI:** Zero external CDNs, fonts, or third-party scripts; loads conventions/samples from `/health` and `/sample`, renders inline SVG Price–Yield and Primary-Issue Demand curves, supports light/dark themes, and escapes all dynamic values safely via `textContent`.
+
+![Valuation Workbench Light Mode](docs/screenshots/ui_pricing.png)
+![Primary-Issue Demand Elasticity SVG](docs/screenshots/ui_elasticity.png)
+![Dark Mode and Error Isolation](docs/screenshots/ui_dark_error.png)
 
 ## Primary-Issue Elasticity Module (`yubiprice.elasticity`)
 
