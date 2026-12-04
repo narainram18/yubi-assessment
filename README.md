@@ -8,12 +8,18 @@
 make run
 ```
 
-Runs `docker build` (non-root container `appuser`) and executes the curated fast container subset (`pytest -m "container and not oracle_live and not slow"`, covering core invariants `I1`–`I11`, `I13`, `I15` contract smoke, QuantLib/Excel oracle parity, determinism, and elasticity), sample portfolio pricing demo (`python -m yubiprice.cli demo`), reduced benchmark (`benchmarks/run_bench.py --quick`), and elasticity demo (`python -m yubiprice.elasticity --demo`) end-to-end well under 3 minutes.
-
-To run the full local suite (`pytest -m "not slow"`, including full Hypothesis fuzz sweeps, CLI subprocess matrix, concurrency, and benchmark smoke) or every test including 100k stress checks:
+Equivalent command without `make`:
 
 ```bash
-make test      # all non-slow unit, property, parity, CLI, API, and smoke tests
+docker build -t yubiprice . && docker run --rm yubiprice
+```
+
+Runs `docker build` (non-root container `appuser`, hash-pinned dependencies, zero runtime network access required via `docker run --rm --network none yubiprice`) and executes the curated fast container subset (`pytest -m "container and not oracle_live and not slow"`, `42` tests covering core invariants `I1`–`I11`, `I13`–`I15`, QuantLib/Excel oracle parity, determinism, and elasticity), sample portfolio pricing demo (`python -m yubiprice.cli demo`), reduced benchmark (`benchmarks/run_bench.py --quick`), and elasticity demo (`python -m yubiprice.elasticity --demo`) end-to-end well under 3 minutes.
+
+To run the full local suite (`pytest -m "not slow"`, including out-of-sample fresh-seed generalization, live-change drills, full Hypothesis fuzz sweeps, CLI subprocess matrix, concurrency, and benchmark smoke) or every test including 100k stress checks:
+
+```bash
+make test      # all non-slow unit, property, parity, generalization, drill, CLI, API, and smoke tests
 make test-all  # everything including 100k slow parity stress
 ```
 
@@ -102,3 +108,20 @@ make serve-local
 - **Callable / Putable Bonds & YTW (`yubiprice.optionality`):**
   - `BondTermSheet` accepts optional strictly ordered `call_schedule` and `put_schedule` (`issue_date < date < maturity_date`, positive clean redemption prices).
   - Each future exercise date ($T_e > s$; expired dates $\le s$ are skipped) evaluates truncated cash flows ending at $T_e$ with redemption price (plus short-stub coupon interest if $T_e$ falls mid-period). Issuer calls cap upside so holder Yield-to-Worst satisfies $\text{YTW} = \min(\text{YTM}, \{\text{YTC}_i\}) \le \text{YTM}$, while holder puts are reported per put date and summarized via $\max(\text{YTM}, \{\text{YTP}_j\})$ (`optimal_put_yield`). Reference engine only (`fast`/batch remains unextended for embedded options).
+
+## Changing Conventions Live
+
+All market conventions and calendars live in data ([config/conventions.yaml](config/conventions.yaml) and [config/calendars/in_holidays.csv](config/calendars/in_holidays.csv)) and reload automatically on file modification (or point `YUBIPRICE_CONFIG=/path/to/custom.yaml` to test without editing repo files):
+
+| Live Change Drill | Where to Edit (`config/conventions.yaml` or JSON/CSV) | Exact Key / Line | Verified By |
+| :--- | :--- | :--- | :--- |
+| Settlement lag `T+1 -> T+2` | [config/conventions.yaml](config/conventions.yaml#L11) | `defaults.settlement_lag_days: 2` | `test_drill_a_settlement_lag_t1_to_t2` |
+| Rounding mode & decimals | [config/conventions.yaml](config/conventions.yaml#L16-L18) | `defaults.rounding.price_decimals`, `defaults.rounding.mode` | `test_drill_b_rounding_mode_and_price_decimals` |
+| Frequency or day-count | Term-sheet JSON or [config/conventions.yaml](config/conventions.yaml#L7-L10) | `frequency` / `day_count` (or `defaults.{frequency,day_count}`) | `test_drill_c_frequency_and_daycount_term_sheet_and_defaults` |
+| Discounting convention | [config/conventions.yaml](config/conventions.yaml#L13) or CLI/API | `defaults.discounting: "yearfrac_compounded"` | `test_drill_d_discounting_mode_street_vs_yearfrac_without_code_edit` |
+| Add new holiday to calendar | [config/calendars/in_holidays.csv](config/calendars/in_holidays.csv) (`file` on [line 58](config/conventions.yaml#L58)) | Append `YYYY-MM-DD,Name,IN` row | `test_drill_e_adding_new_holiday_to_calendar_csv` |
+| Business-day convention | [config/conventions.yaml](config/conventions.yaml#L8) or term-sheet JSON | `defaults.business_day_convention: "Following"` | `test_drill_f_business_day_convention_change` |
+
+## Stress & Generalization Checks
+
+- High-example property sweeps run without modifying test files via `HYPOTHESIS_PROFILE=stress pytest tests/property` (`max_examples=2000`, selectable per seed with `--hypothesis-seed=<N>`).
