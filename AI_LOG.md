@@ -30,6 +30,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Added an explicit guard in `yield_from_price` raising `NonConvergence` when `all(exp <= 0 for exp in terms.exponents)`, and guarded `I1`/`I2` Hypothesis property tests with `assume(terms.exponents[-1] > 0)`.
 - Regression test added: Added `test_30_360_day30_to_day31_zero_exponent_raises_non_convergence` in `tests/edge/test_phase3_edges.py`.
 
+### 2026-12-04 09:53  Unscaled absolute residual check in float64 batch yield solver failed in Docker on high-face bonds
+- What the AI produced: `solve_yield_fast_batch` in `src/yubiprice/fast/engine.py` checked an unscaled absolute price residual (`final_res > 1e-9`) and exited early on `(hi - lo) <= tol` (`1e-12`).
+- Why it was wrong (root cause): For high-face long-tenor bonds (e.g., `F=10,000`, `P_dirty ≈ 22,633`, `dP/dy > 1e5`), `1 ULP` of `float64` price is `~3.6e-12` (`> 1e-12`), and a bracket width of `1e-12` can correspond to a price residual of `1.16e-8` under Linux glibc `libm` rounding. Comparing absolute residual against `1e-9` without normalizing by `max(1.0, target_dirty)` triggered a false `NonConvergence` in Docker Linux while passing on Windows.
+- How it was detected (test / review / oracle mismatch): Caught immediately by `make run` (`docker run --rm yubiprice:latest`) in `test_yield_batch_parity_against_reference_prices`.
+- Fix: Switched both convergence criteria and final verification in `solve_yield_fast_batch` to scale-invariant relative checks normalized by `max(1.0, target_dirty)` and `max(1.0, |y|)`, polishing brackets down to `<= 1e-14` relative width.
+- Regression test added: Verified across `test_yield_batch_parity_against_reference_prices` (`1,000` mixed high/low-face synthetic bonds) in both local `make test` and Linux `make run`.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:
