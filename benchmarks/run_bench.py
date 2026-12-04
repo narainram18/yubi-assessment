@@ -240,12 +240,19 @@ def _process_peak_rss_mib() -> float:
 
             counters = _ProcessMemoryCounters()
             counters.cb = ctypes.sizeof(counters)
-            handle = windll.kernel32.GetCurrentProcess()
+            kernel32 = getattr(windll, "kernel32", None)
             psapi = getattr(windll, "psapi", None)
-            if psapi is not None and psapi.GetProcessMemoryInfo(
-                handle, ctypes.byref(counters), counters.cb
-            ):
-                return float(counters.PeakWorkingSetSize) / float(1024 * 1024)
+            if kernel32 is not None and psapi is not None:
+                kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+                psapi.GetProcessMemoryInfo.argtypes = [
+                    ctypes.c_void_p,
+                    ctypes.POINTER(_ProcessMemoryCounters),
+                    ctypes.c_ulong,
+                ]
+                psapi.GetProcessMemoryInfo.restype = ctypes.c_int
+                handle = kernel32.GetCurrentProcess()
+                if psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
+                    return float(counters.PeakWorkingSetSize) / float(1024 * 1024)
         return 0.0
     try:
         res_mod = importlib.import_module("resource")

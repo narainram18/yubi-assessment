@@ -37,6 +37,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Switched both convergence criteria and final verification in `solve_yield_fast_batch` to scale-invariant relative checks normalized by `max(1.0, target_dirty)` and `max(1.0, |y|)`, polishing brackets down to `<= 1e-14` relative width.
 - Regression test added: Verified across `test_yield_batch_parity_against_reference_prices` (`1,000` mixed high/low-face synthetic bonds) in both local `make test` and Linux `make run`.
 
+### 2026-12-04 12:30  Windows 64-bit ctypes handle truncation zeroed OS Peak RSS in benchmark harness
+- What the AI produced: `_process_peak_rss_mib` in `benchmarks/run_bench.py` called `windll.kernel32.GetCurrentProcess()` and `psapi.GetProcessMemoryInfo(...)` without specifying `restype = ctypes.c_void_p` and `argtypes`.
+- Why it was wrong (root cause): Without explicit `argtypes`/`restype`, `ctypes` treated the pseudo-handle `-1` returned by `GetCurrentProcess()` as a signed 32-bit `c_int` rather than a pointer-width `HANDLE`, causing `GetProcessMemoryInfo` to return `0` (failure) and falling back silently to `0.00 MiB` across the native Windows benchmark run (while `tracemalloc` Python/NumPy heap peaks and Linux `resource.getrusage` RSS in Docker still recorded accurately).
+- How it was detected (test / review / oracle mismatch): Observed `Peak RSS (MiB) = 0.00` in [benchmarks/results/summary.md](benchmarks/results/summary.md) while [benchmarks/results/docker_summary.md](benchmarks/results/docker_summary.md) reported `77.21–1022.68 MiB`.
+- Fix: Declared `GetCurrentProcess.restype = ctypes.c_void_p` and `GetProcessMemoryInfo.argtypes` / `.restype` explicitly in `_process_peak_rss_mib`, restoring real Windows `PeakWorkingSetSize` reporting.
+- Regression test added: Asserted `process_peak_rss_mib > 0.0` and `tracemalloc_peak_mib > 0.0` in `tests/unit/test_benchmark_smoke.py::test_benchmark_quick_mode_emits_valid_json_and_markdown`.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:

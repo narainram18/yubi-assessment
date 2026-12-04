@@ -68,6 +68,10 @@ def test_benchmark_quick_mode_emits_valid_json_and_markdown(
     assert env["cpu_count"] >= 1
     assert isinstance(env["in_docker"], bool)
 
+    first_batch = payload["batch_throughput"]["fast_price"][0]
+    assert first_batch["tracemalloc_peak_mib"] > 0.0
+    assert first_batch["process_peak_rss_mib"] > 0.0
+
     md_text = summary_md.read_text(encoding="utf-8")
     assert "Scalar Latency" in md_text
     assert "Batch Throughput" in md_text
