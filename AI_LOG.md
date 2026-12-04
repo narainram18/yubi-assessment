@@ -51,6 +51,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Compared `use_cache=False`, `use_cache=True`, and `chunk_size` hashes dynamically within the running OS across all platforms, while gating the hardcoded `win32` pre-8b SHA-256 regression assertion cleanly to `sys.platform == "win32"`.
 - Regression test added: Updated `test_batch_preserves_exact_golden_hash_before_and_after_optimization` in `tests/unit/test_fast_and_batch.py` and verified in both native `make test` and Docker `make run`.
 
+### 2026-12-04 14:16  API JSON error serializer raised TypeError on Decimal values inside YubiPriceError.context
+- What the AI produced: `_SafeJSONResponse.render` in `src/yubiprice/api.py` called `json.dumps(..., allow_nan=False)` without a `default` converter for `Decimal` objects stored inside `NonConvergence.context`.
+- Why it was wrong (root cause): `yield_from_price` passes pure `Decimal` diagnostics (`last_estimate`, `residual`, `bracket`) into `NonConvergence.context`. When `POST /yield` raised `NonConvergence`, `_handle_domain_error` attempted to serialize `exc.context` directly with stdlib `json.dumps`, triggering `TypeError: Object of type Decimal is not JSON serializable` instead of HTTP 422.
+- How it was detected (test / review / oracle mismatch): Caught immediately by `tests/unit/test_api.py::test_api_typed_errors_malformed_json_and_nan_rejection` when asserting HTTP 422 on unreachable `target_price=-10`.
+- Fix: Added a strict `_json_default` encoder inside `_SafeJSONResponse` converting finite `Decimal` values to strings (and ISO dates) while rejecting non-finite `Decimal` values.
+- Regression test added: Verified all `YubiPriceError` subclasses return clean HTTP 422 JSON in `tests/unit/test_api.py`.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:
