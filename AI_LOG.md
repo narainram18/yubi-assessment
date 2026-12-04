@@ -44,6 +44,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Declared `GetCurrentProcess.restype = ctypes.c_void_p` and `GetProcessMemoryInfo.argtypes` / `.restype` explicitly in `_process_peak_rss_mib`, restoring real Windows `PeakWorkingSetSize` reporting.
 - Regression test added: Asserted `process_peak_rss_mib > 0.0` and `tracemalloc_peak_mib > 0.0` in `tests/unit/test_benchmark_smoke.py::test_benchmark_quick_mode_emits_valid_json_and_markdown`.
 
+### 2026-12-04 13:31  Hardcoded Windows IEEE-754 libm SHA-256 hash in regression test failed under Linux Docker
+- What the AI produced: `test_batch_preserves_exact_golden_hash_before_and_after_optimization` in `tests/unit/test_fast_and_batch.py` asserted a raw SHA-256 hash (`e498a1de...`) captured on Windows MSVC `libm` across all operating systems.
+- Why it was wrong (root cause): Different C math libraries (`msvcrt` on Windows vs `glibc 2.36` on Debian/Linux inside Docker) can differ by 1 ULP on transcendental `exp(-e * log1p(y/f))` operations for some bonds, causing exact IEEE-754 byte hashes to differ across OS platforms even when both engines are bit-identical across repeats, caching, and chunking within each OS and well within `1e-12` parity.
+- How it was detected (test / review / oracle mismatch): Caught immediately by Docker `make run` (`docker run --rm yubiprice:latest`) failing only `test_batch_preserves_exact_golden_hash_before_and_after_optimization` after Windows `make test` and `pytest -m slow` passed.
+- Fix: Compared `use_cache=False`, `use_cache=True`, and `chunk_size` hashes dynamically within the running OS across all platforms, while gating the hardcoded `win32` pre-8b SHA-256 regression assertion cleanly to `sys.platform == "win32"`.
+- Regression test added: Updated `test_batch_preserves_exact_golden_hash_before_and_after_optimization` in `tests/unit/test_fast_and_batch.py` and verified in both native `make test` and Docker `make run`.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:

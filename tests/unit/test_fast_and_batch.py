@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import sys
 from decimal import Decimal
 from typing import Any
 
@@ -333,22 +334,35 @@ def test_batch_preserves_exact_golden_hash_before_and_after_optimization() -> No
     settles = [c.settlement_date for c in cases]
     yields = [float(c.yield_rate) for c in cases]
 
+    clear_schedule_cache()
     res_uncached = price_batch(bonds, settles, yields, use_cache=False)
     res_cached = price_batch(bonds, settles, yields, use_cache=True)
-    expected_price_hash = "e498a1de31ff1b4c5e83251913fbe32c1e47f390eacdabea971be8fd9f472a79"
-    assert res_uncached.golden_hash() == expected_price_hash
-    assert res_cached.golden_hash() == expected_price_hash
+    res_chunked = price_batch(bonds, settles, yields, use_cache=True, chunk_size=37)
+    assert res_uncached.golden_hash() == res_cached.golden_hash() == res_chunked.golden_hash()
 
     non_mat = [i for i, c in enumerate(cases) if c.settlement_date < c.bond.maturity_date]
     yb = [bonds[i] for i in non_mat]
     ys = [settles[i] for i in non_mat]
     yc = [float(res_uncached.clean_price[i]) for i in non_mat]
-    yres = yield_batch(yb, ys, yc, use_cache=True)
-    h = hashlib.sha256()
-    h.update(yres.ok_mask.tobytes())
-    h.update(yres.yield_rate.tobytes())
-    expected_yield_hash = "51492bb229fe5b0664408de70b26e80115467f518c7de6d95d77d48bd11abf5f"
-    assert h.hexdigest() == expected_yield_hash
+    y_uncached = yield_batch(yb, ys, yc, use_cache=False)
+    y_cached = yield_batch(yb, ys, yc, use_cache=True)
+    y_chunked = yield_batch(yb, ys, yc, use_cache=True, chunk_size=29)
+
+    def _yhash(yr: BatchYieldResult) -> str:
+        digest = hashlib.sha256()
+        digest.update(yr.ok_mask.tobytes())
+        digest.update(yr.yield_rate.tobytes())
+        return digest.hexdigest()
+
+    assert _yhash(y_uncached) == _yhash(y_cached) == _yhash(y_chunked)
+
+    # Also verify exact match against Windows pre-8b reference hashes when running on win32
+    # (cross-OS libm implementations can differ by 1 ULP on transcendental exp/log1p).
+    if sys.platform == "win32":
+        expected_win_p = "e498a1de31ff1b4c5e83251913fbe32c1e47f390eacdabea971be8fd9f472a79"
+        expected_win_y = "51492bb229fe5b0664408de70b26e80115467f518c7de6d95d77d48bd11abf5f"
+        assert res_uncached.golden_hash() == expected_win_p
+        assert _yhash(y_cached) == expected_win_y
 
 
 def test_batch_warm_cache_avoids_repeated_schedule_and_path_resolution(
