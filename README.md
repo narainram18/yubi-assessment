@@ -16,7 +16,7 @@ docker build -t yubiprice . && docker run --rm yubiprice
 
 Runs `docker build` (non-root container `appuser`, hash-pinned dependencies, zero runtime network access required via `docker run --rm --network none yubiprice`) and executes the curated fast container subset (`pytest -m "container and not oracle_live and not slow"`, `42` tests covering core invariants `I1`–`I11`, `I13`–`I15`, QuantLib/Excel oracle parity, determinism, and elasticity), sample portfolio pricing demo (`python -m yubiprice.cli demo`), reduced benchmark (`benchmarks/run_bench.py --quick`), and elasticity demo (`python -m yubiprice.elasticity --demo`) end-to-end well under 3 minutes.
 
-To run the full local suite (`pytest -m "not slow"`, including out-of-sample fresh-seed generalization, live-change drills, full Hypothesis fuzz sweeps, CLI subprocess matrix, concurrency, and benchmark smoke) or every test including 100k stress checks:
+To run the full local suite (`pytest -m "not slow"`: `127` tests locally with QuantLib, `120 passed + 7 oracle_live skipped` in CI/clean Python without QuantLib) or every test including the `100k` parity stress test (`128` total):
 
 ```bash
 make test      # all non-slow unit, property, parity, generalization, drill, CLI, API, and smoke tests
@@ -29,7 +29,7 @@ For the full local benchmark suite (`N = 1k..1M`, `>= 5` repeats with median/IQR
 make bench
 ```
 
-> **Performance scope note:** The vectorized `float64` engine (`fast` / `batch.py`) targets multi-bond portfolios (delivering ~17x–100x+ batch speedups over `Decimal` at `1e-15`–`1e-13` parity). For single-bond (`N = 1`) scalar calls, matrix setup/packing matches or slightly trails the scalar `Decimal` engine rather than speeding it up.
+> **Performance scope note:** The vectorized `float64` engine (`fast` / `batch.py`) targets multi-bond portfolios (delivering ~`76x`–`112x` price and ~`183x`–`357x` yield warm-batch speedups over `Decimal` at `~8.0e-16`–`1.5e-13` parity). For single-bond (`N = 1`) scalar calls, matrix setup/packing matches or slightly trails the scalar `Decimal` engine (`0.84x` native / `0.97x` Docker on price) rather than speeding it up.
 
 ## Architecture Flow
 
