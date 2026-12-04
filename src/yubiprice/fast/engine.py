@@ -562,8 +562,12 @@ def solve_yield_fast_batch(
     if np.any(f_hi > 0.0):
         raise NonConvergence("Target dirty price below minimum achievable price at y=10000")
 
-    # Safeguarded Newton + bisection inside [lo, hi].
+    # Safeguarded Newton + bisection inside [lo, hi] using scale-invariant tolerances.
+    # For high-face bonds (e.g. F=10,000, P~50,000), 1 ULP of float64 price is ~7e-12,
+    # so price residual checks must scale with max(1.0, target_dirty).
     y = 0.5 * (lo + hi)
+    price_scale = np.maximum(1.0, target_dirty)
+    tight_y_tol = min(tol * 0.01, 1e-14)
     for _ in range(max_iter):
         y_over_f = y / freq
         base = 1.0 + y_over_f
@@ -582,21 +586,30 @@ def solve_yield_fast_batch(
         lo = np.where(f_val > 0.0, y, lo)
         hi = np.where(f_val < 0.0, y, hi)
 
-        if np.all((np.abs(f_val) <= tol) | ((hi - lo) <= tol)):
+        y_scale = np.maximum(1.0, np.abs(y))
+        converged = (
+            (np.abs(f_val) <= 1e-14 * price_scale)
+            | ((hi - lo) <= tight_y_tol * y_scale)
+        )
+        if np.all(converged):
             break
 
         safe_dp = np.where(np.abs(dp_val) > 1e-30, dp_val, 1.0)
         y_newton = np.where(np.abs(dp_val) > 1e-30, y - f_val / safe_dp, 0.5 * (lo + hi))
         in_bracket = (y_newton > lo) & (y_newton < hi)
         y_next = np.where(in_bracket, y_newton, 0.5 * (lo + hi))
-        step_done = (np.abs(f_val) <= tol) & (np.abs(y_next - y) <= tol)
+        step_done = converged | (np.abs(y_next - y) <= tight_y_tol * y_scale)
         y = np.where(step_done | (f_val == 0.0), y, y_next)
 
         if np.all(step_done | (f_val == 0.0)):
             break
 
     final_res = np.abs(_eval_pv_sum_fixed_order(cf_m, exp_m, mask, y, freq) - target_dirty)
-    if np.any(final_res > max(tol * 1e3, 1e-9)) or not np.all(np.isfinite(y)):
+    rel_res = final_res / price_scale
+    rel_bracket = (hi - lo) / np.maximum(1.0, np.abs(y))
+    if np.any((rel_res > max(tol * 1e3, 1e-9)) & (rel_bracket > max(tol, 1e-11))) or not np.all(
+        np.isfinite(y)
+    ):
         raise NonConvergence(
             "Batch yield solver exceeded max iterations without meeting tolerance",
             iterations=max_iter,
