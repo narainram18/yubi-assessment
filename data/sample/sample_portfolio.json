@@ -1,0 +1,60 @@
+{
+  "description": "Synthetic sample portfolio covering bullet, zero-coupon, and amortizing bonds",
+  "items": [
+    {
+      "bond": {
+        "bond_id": "IN-CORP-2031-SYN",
+        "bond_type": "fixed_bullet",
+        "face_value": "100",
+        "coupon_rate": "0.0725",
+        "issue_date": "2025-01-15",
+        "maturity_date": "2030-01-15",
+        "frequency": 2,
+        "day_count": "ACT/ACT ICMA",
+        "business_day_convention": "Modified Following",
+        "calendar": "IN"
+      },
+      "settlement_date": "2025-04-10",
+      "yield_rate": "0.0750"
+    },
+    {
+      "bond": {
+        "bond_id": "IN-ZERO-2028-SYN",
+        "bond_type": "zero_coupon",
+        "face_value": "1000",
+        "coupon_rate": "0",
+        "issue_date": "2024-06-15",
+        "maturity_date": "2028-06-15",
+        "frequency": 1,
+        "day_count": "ACT/365F",
+        "business_day_convention": "Following",
+        "calendar": "NONE"
+      },
+      "settlement_date": "2025-04-10",
+      "yield_rate": "0.0680"
+    },
+    {
+      "bond": {
+        "bond_id": "IN-AMORT-2026-SYN",
+        "bond_type": "amortizing",
+        "face_value": "1000",
+        "coupon_rate": "0.0800",
+        "issue_date": "2024-01-15",
+        "maturity_date": "2026-01-15",
+        "frequency": 2,
+        "day_count": "30/360 US",
+        "business_day_convention": "Following",
+        "calendar": "NONE",
+        "end_of_month": false,
+        "amortization_schedule": [
+          {"date": "2024-07-15", "amount": "250"},
+          {"date": "2025-01-15", "amount": "250"},
+          {"date": "2025-07-15", "amount": "250"},
+          {"date": "2026-01-15", "amount": "250"}
+        ]
+      },
+      "settlement_date": "2025-04-10",
+      "yield_rate": "0.0820"
+    }
+  ]
+}
