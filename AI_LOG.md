@@ -58,6 +58,13 @@ This file records genuine AI mistakes, wrong assumptions, bugs, and corrections 
 - Fix: Added a strict `_json_default` encoder inside `_SafeJSONResponse` converting finite `Decimal` values to strings (and ISO dates) while rejecting non-finite `Decimal` values.
 - Regression test added: Verified all `YubiPriceError` subclasses return clean HTTP 422 JSON in `tests/unit/test_api.py`.
 
+### 2026-12-04 16:52  Hypothesis API fuzz assertion flagged quoted client input `"Infinity"` as JSON NaN/Infinity
+- What the AI produced: `tests/property/test_api_invariants.py::test_property_api_fuzzed_payloads_never_500_or_nan` checked `"NaN" not in resp.text and "Infinity" not in resp.text` as raw substrings on HTTP 422 validation error responses.
+- Why it was wrong (root cause): When Hypothesis generated a fuzz dictionary containing the valid JSON string `'target_price': 'Infinity'`, Pydantic's `RequestValidationError` payload legitimately quoted `"input":"Infinity"` inside `details.errors`. Naive substring scanning treated quoted error context identically to unquoted RFC-8259 non-finite JSON constants (`NaN`/`Infinity`).
+- How it was detected (test / review / oracle mismatch): Caught by Hypothesis during `--durations=25` verification when `st.text()` randomly synthesized `'Infinity'`.
+- Fix: Replaced raw substring scanning in `test_api_invariants.py` with `json.loads(resp.text, parse_constant=...)` + recursive `_assert_no_nonfinite_json`, strictly rejecting any unquoted non-finite JSON constant without false-failing on quoted error strings.
+- Regression test added: Verified via `tests/property/test_api_invariants.py` and `tests/unit/test_api.py::test_api_typed_errors_malformed_json_and_nan_rejection`.
+
 <!-- Entry template:
 ### YYYY-MM-DD HH:MM  <short title>
 - What the AI produced:

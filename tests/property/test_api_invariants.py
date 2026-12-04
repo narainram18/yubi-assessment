@@ -36,6 +36,10 @@ _FUZZ_VALUES = st.one_of(
 )
 
 
+def _reject_nonfinite_constant(token: str) -> Any:
+    raise AssertionError(f"Non-finite JSON constant emitted: {token}")
+
+
 @given(
     payload=st.dictionaries(
         keys=st.sampled_from(
@@ -64,6 +68,5 @@ def test_property_api_fuzzed_payloads_never_500_or_nan(
     """Invariant I15: random malformed API payloads return 4xx/200 JSON without 500 or NaN."""
     resp = _client.post(endpoint, json=payload)
     assert resp.status_code != 500, f"{endpoint} returned 500 on {payload}: {resp.text}"
-    assert "NaN" not in resp.text and "Infinity" not in resp.text
-    parsed = json.loads(resp.text)
+    parsed = json.loads(resp.text, parse_constant=_reject_nonfinite_constant)
     _assert_no_nonfinite_json(parsed)
