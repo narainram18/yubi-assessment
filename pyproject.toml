@@ -21,11 +21,13 @@ test = [
     "pytest==9.2.0",
     "hypothesis==6.170.15",
     "pytest-benchmark==5.3.1",
+    "httpx==0.28.1",
 ]
 dev = [
     "pytest==9.2.0",
     "hypothesis==6.170.15",
     "pytest-benchmark==5.3.1",
+    "httpx==0.28.1",
     "QuantLib==1.44",
     "ruff==0.17.5",
     "mypy==2.4.1",
