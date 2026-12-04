@@ -137,7 +137,7 @@ def load_calendar(
     """Load a ``BusinessCalendar`` registered in ``config/conventions.yaml``."""
     reg = registry if registry is not None else load_registry()
     cal_name = name if name is not None else reg.defaults.calendar
-    if registry is None:
+    if registry is None or registry is load_registry():
         return _load_default_calendar(cal_name, reg.source_path)
     spec = reg.require_calendar(cal_name)
     holidays = _read_holidays_csv(spec.file, cal_name) if spec.file is not None else frozenset()
