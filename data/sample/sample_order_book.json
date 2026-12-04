@@ -1,0 +1,133 @@
+{
+  "metadata": {
+    "synthetic": true,
+    "generator": "yubiprice.marketdata.generate_synthetic_order_book",
+    "seed": 20261206,
+    "note": "SYNTHETIC primary-issue order book for CLI/API/demo validation only."
+  },
+  "settlement_date": "2025-04-10",
+  "reference_price": 100.0,
+  "target_issue_size": 2050.0,
+  "orders": [
+    {
+      "price": 95.0,
+      "quantity": 2115.940404
+    },
+    {
+      "price": 95.37931,
+      "quantity": 2135.716069
+    },
+    {
+      "price": 95.758621,
+      "quantity": 2131.603722
+    },
+    {
+      "price": 96.137931,
+      "quantity": 2114.187479
+    },
+    {
+      "price": 96.517241,
+      "quantity": 2113.028906
+    },
+    {
+      "price": 96.896552,
+      "quantity": 2121.285647
+    },
+    {
+      "price": 97.275862,
+      "quantity": 2100.751999
+    },
+    {
+      "price": 97.655172,
+      "quantity": 2064.138757
+    },
+    {
+      "price": 98.034483,
+      "quantity": 2075.264454
+    },
+    {
+      "price": 98.413793,
+      "quantity": 2047.627863
+    },
+    {
+      "price": 98.793103,
+      "quantity": 2031.787958
+    },
+    {
+      "price": 99.172414,
+      "quantity": 2036.560935
+    },
+    {
+      "price": 99.551724,
+      "quantity": 2052.525587
+    },
+    {
+      "price": 99.931034,
+      "quantity": 2047.978776
+    },
+    {
+      "price": 100.310345,
+      "quantity": 2070.18967
+    },
+    {
+      "price": 100.689655,
+      "quantity": 2064.610369
+    },
+    {
+      "price": 101.068966,
+      "quantity": 2030.970929
+    },
+    {
+      "price": 101.448276,
+      "quantity": 2034.322836
+    },
+    {
+      "price": 101.827586,
+      "quantity": 1994.365019
+    },
+    {
+      "price": 102.206897,
+      "quantity": 1979.833905
+    },
+    {
+      "price": 102.586207,
+      "quantity": 1989.342478
+    },
+    {
+      "price": 102.965517,
+      "quantity": 1981.42746
+    },
+    {
+      "price": 103.344828,
+      "quantity": 1988.544611
+    },
+    {
+      "price": 103.724138,
+      "quantity": 1989.49438
+    },
+    {
+      "price": 104.103448,
+      "quantity": 1957.689416
+    },
+    {
+      "price": 104.482759,
+      "quantity": 1956.901171
+    },
+    {
+      "price": 104.862069,
+      "quantity": 1945.363461
+    },
+    {
+      "price": 105.241379,
+      "quantity": 1960.052504
+    },
+    {
+      "price": 105.62069,
+      "quantity": 1897.588313
+    },
+    {
+      "price": 106.0,
+      "quantity": 1935.0733
+    }
+  ]
+}

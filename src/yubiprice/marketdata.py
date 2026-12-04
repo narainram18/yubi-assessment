@@ -8,11 +8,16 @@ instrument types, stubs, and edge dates reproducibly without hardcoded outputs.
 from __future__ import annotations
 
 import datetime as dt
+import math
 import random
 from dataclasses import dataclass
 from decimal import Decimal
 
+import numpy as np
+
 from yubiprice.config import ConventionRegistry, load_registry
+from yubiprice.elasticity import OrderBookPoint
+from yubiprice.errors import InsufficientMarketData, InvalidPriceOrYield
 from yubiprice.instruments import BondTermSheet, BondType, PrincipalPayment
 from yubiprice.schedule import add_months, generate_schedule
 
@@ -190,3 +195,70 @@ def generate_synthetic_bonds(
         cases.append(SyntheticBondCase(bond=bond, settlement_date=settlement, yield_rate=yld))
 
     return cases
+
+
+def generate_synthetic_order_book(
+    n: int = 40,
+    *,
+    a: float = 4040.0,
+    b: float = 20.0,
+    price_min: float = 95.0,
+    price_max: float = 106.0,
+    noise_std: float = 15.0,
+    seed: int,
+) -> tuple[OrderBookPoint, ...]:
+    """Generate a **SYNTHETIC** primary-issue order book from planted ``Q = a - b*P + eps``.
+
+    Marked explicitly as synthetic for regression/recovery validation only.
+    Requires an explicit integer ``seed`` and never relies on global RNG state.
+    """
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError("seed must be an explicit integer")
+    if n < 3:
+        raise InsufficientMarketData(f"Order book size must be >= 3, got {n}")
+    if price_min <= 0.0 or price_max <= price_min:
+        raise InvalidPriceOrYield("Need 0 < price_min < price_max")
+    if a <= 0.0 or b <= 0.0 or a - b * price_max <= 0.0:
+        raise InsufficientMarketData(
+            "Planted (a, b) must produce positive demand across price range"
+        )
+
+    rng = np.random.default_rng(seed)
+    grid = np.linspace(price_min, price_max, n, dtype=np.float64)
+    jitter = rng.normal(0.0, noise_std, size=n)
+    pts: list[OrderBookPoint] = []
+    for px, eps in zip(grid.tolist(), jitter.tolist(), strict=True):
+        q_val = max(1e-3, (a - b * px) + eps)
+        pts.append(OrderBookPoint(price=round(px, 6), quantity=round(q_val, 6)))
+    return tuple(pts)
+
+
+def generate_loglog_order_book(
+    n: int = 40,
+    *,
+    scale_a: float = 1e6,
+    elasticity_eps: float = -2.0,
+    price_min: float = 92.0,
+    price_max: float = 108.0,
+    log_noise_std: float = 0.02,
+    seed: int,
+) -> tuple[OrderBookPoint, ...]:
+    """Generate a **SYNTHETIC** order book from planted ``Q = A * P^eps * exp(noise)``."""
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError("seed must be an explicit integer")
+    if n < 3:
+        raise InsufficientMarketData(f"Order book size must be >= 3, got {n}")
+    if scale_a <= 0.0 or price_min <= 0.0 or price_max <= price_min:
+        raise InvalidPriceOrYield("Need scale_a > 0 and 0 < price_min < price_max")
+    if not math.isfinite(elasticity_eps):
+        raise InvalidPriceOrYield("elasticity_eps must be finite")
+
+    rng = np.random.default_rng(seed)
+    grid = np.linspace(price_min, price_max, n, dtype=np.float64)
+    log_q = math.log(scale_a) + elasticity_eps * np.log(grid) + rng.normal(
+        0.0, log_noise_std, size=n
+    )
+    return tuple(
+        OrderBookPoint(price=round(float(px), 6), quantity=round(float(math.exp(lq)), 6))
+        for px, lq in zip(grid.tolist(), log_q.tolist(), strict=True)
+    )

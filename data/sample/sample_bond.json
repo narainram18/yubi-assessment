@@ -1,0 +1,12 @@
+{
+  "bond_id": "IN-CORP-2031-SYN",
+  "bond_type": "fixed_bullet",
+  "face_value": "100",
+  "coupon_rate": "0.0725",
+  "issue_date": "2025-01-15",
+  "maturity_date": "2030-01-15",
+  "frequency": 2,
+  "day_count": "ACT/ACT ICMA",
+  "business_day_convention": "Modified Following",
+  "calendar": "IN"
+}
