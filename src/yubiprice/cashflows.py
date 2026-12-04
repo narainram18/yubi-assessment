@@ -17,7 +17,7 @@ from yubiprice.calendar import load_calendar
 from yubiprice.config import ConventionRegistry, load_registry
 from yubiprice.daycount import year_fraction
 from yubiprice.errors import InvalidSchedule
-from yubiprice.instruments import BondTermSheet
+from yubiprice.instruments import BondTermSheet, validate_amortization_against_schedule
 from yubiprice.schedule import generate_schedule
 
 
@@ -45,7 +45,7 @@ def generate_cashflows(
 ) -> tuple[CashFlow, ...]:
     """Generate the full deterministic cash-flow schedule for ``bond``."""
     reg = registry if registry is not None else load_registry()
-    bond.validate_with_registry(reg)
+    bond.validate_with_registry(reg, check_amortization=False)
     ctx = reg.decimal_context()
 
     freq = bond.resolved_frequency(reg)
@@ -84,6 +84,7 @@ def generate_cashflows(
         stub_type=bond.stub_type,
         registry=reg,
     )
+    validate_amortization_against_schedule(bond, sched, reg)
 
     principal_by_date: dict[dt.date, Decimal] = {}
     if bond.bond_type == "amortizing":

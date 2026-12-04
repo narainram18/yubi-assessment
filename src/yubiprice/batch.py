@@ -10,8 +10,8 @@ provides a deterministic SHA-256-keyed schedule cache (toggleable via
 from __future__ import annotations
 
 import datetime as dt
+import decimal
 import hashlib
-import json
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -19,7 +19,9 @@ from decimal import Decimal
 from typing import Any
 
 import numpy as np
+from pydantic import ValidationError
 
+from yubiprice.calendar import BusinessCalendar, preload_calendars
 from yubiprice.config import ConventionRegistry, load_registry
 from yubiprice.errors import (
     BatchRowError,
@@ -38,9 +40,10 @@ from yubiprice.fast.engine import (
     price_fast_matrices,
     solve_yield_fast_batch,
 )
-from yubiprice.instruments import BondTermSheet, DiscountingMethod, validate_term_sheet
+from yubiprice.instruments import BondTermSheet, DiscountingMethod
 
 _CACHE_MAX_SIZE = 200_000
+_NORM_CTX = decimal.Context(prec=100)
 
 
 @dataclass(frozen=True)
@@ -123,11 +126,11 @@ class _ScheduleCache:
 
     def __init__(self, max_size: int = _CACHE_MAX_SIZE) -> None:
         self._max_size = max_size
-        self._store: OrderedDict[tuple[str, str, str, str], FastTermData] = OrderedDict()
+        self._store: OrderedDict[tuple[Any, ...], FastTermData] = OrderedDict()
         self.hits = 0
         self.misses = 0
 
-    def get(self, key: tuple[str, str, str, str]) -> FastTermData | None:
+    def get(self, key: tuple[Any, ...]) -> FastTermData | None:
         val = self._store.get(key)
         if val is not None:
             self._store.move_to_end(key)
@@ -136,7 +139,7 @@ class _ScheduleCache:
             self.misses += 1
         return val
 
-    def put(self, key: tuple[str, str, str, str], val: FastTermData) -> None:
+    def put(self, key: tuple[Any, ...], val: FastTermData) -> None:
         if key in self._store:
             self._store.move_to_end(key)
         self._store[key] = val
@@ -165,10 +168,90 @@ def get_schedule_cache_stats() -> dict[str, int]:
     return _GLOBAL_SCHEDULE_CACHE.stats()
 
 
+def _normalize_decimal_repr(value: Decimal) -> str:
+    if value == 0:
+        return "0"
+    return str(value.normalize(_NORM_CTX))
+
+
+def term_sheet_key(bond: BondTermSheet) -> tuple[Any, ...]:
+    """Return a hashable immutable structural key matching ``BondTermSheet`` equality."""
+    amort = (
+        tuple((p.date, p.amount) for p in bond.amortization_schedule)
+        if bond.amortization_schedule is not None
+        else None
+    )
+    freq: tuple[int, int | str] | None = (
+        (0, bond.frequency)
+        if isinstance(bond.frequency, int)
+        else (1, bond.frequency)
+        if bond.frequency is not None
+        else None
+    )
+    return (
+        bond.bond_id,
+        bond.bond_type,
+        bond.face_value,
+        bond.coupon_rate,
+        bond.issue_date,
+        bond.maturity_date,
+        freq,
+        bond.day_count,
+        bond.business_day_convention,
+        bond.calendar,
+        bond.end_of_month,
+        bond.first_coupon_date,
+        bond.stub_type,
+        bond.discounting,
+        amort,
+    )
+
+
 def term_sheet_hash(bond: BondTermSheet) -> str:
-    """Compute a deterministic SHA-256 digest of a validated ``BondTermSheet``."""
-    canonical = json.dumps(bond.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    """Compute a deterministic BLAKE2b digest over validated structural fields."""
+    hasher = hashlib.blake2b(digest_size=32)
+
+    def _feed_str(tag: bytes, val: str | None) -> None:
+        if val is None:
+            hasher.update(tag + b"\x00")
+        else:
+            enc = val.encode("utf-8")
+            hasher.update(tag + b"\x01" + len(enc).to_bytes(4, "little") + enc)
+
+    _feed_str(b"id", bond.bond_id)
+    _feed_str(b"tp", bond.bond_type)
+    _feed_str(b"fv", _normalize_decimal_repr(bond.face_value))
+    _feed_str(b"cr", _normalize_decimal_repr(bond.coupon_rate))
+    _feed_str(b"is", bond.issue_date.isoformat())
+    _feed_str(b"mt", bond.maturity_date.isoformat())
+    _feed_str(b"fq", repr(bond.frequency) if bond.frequency is not None else None)
+    _feed_str(b"dc", bond.day_count)
+    _feed_str(b"bd", bond.business_day_convention)
+    _feed_str(b"cl", bond.calendar)
+    _feed_str(b"em", None if bond.end_of_month is None else ("1" if bond.end_of_month else "0"))
+    _feed_str(b"fc", None if bond.first_coupon_date is None else bond.first_coupon_date.isoformat())
+    _feed_str(b"sb", bond.stub_type)
+    _feed_str(b"ds", bond.discounting)
+    if bond.amortization_schedule is None:
+        hasher.update(b"am\x00")
+    else:
+        hasher.update(b"am\x01" + len(bond.amortization_schedule).to_bytes(4, "little"))
+        for item in bond.amortization_schedule:
+            _feed_str(b"ad", item.date.isoformat())
+            _feed_str(b"aa", _normalize_decimal_repr(item.amount))
+    return hasher.hexdigest()
+
+
+def _coerce_term_sheet_fast(raw: BondTermSheet | Mapping[str, Any]) -> BondTermSheet:
+    if isinstance(raw, BondTermSheet):
+        return raw
+    try:
+        return BondTermSheet.model_validate(dict(raw))
+    except ValidationError as exc:
+        raise InvalidTermSheet(
+            f"Invalid bond term sheet: {exc}",
+            context={"errors": exc.errors()},
+        ) from exc
 
 
 def _extract_bond_id(raw: BondTermSheet | Mapping[str, Any], index: int) -> str:
@@ -217,15 +300,21 @@ def _get_or_build_terms(
     discounting: DiscountingMethod | None,
     reg: ConventionRegistry,
     use_cache: bool,
+    cal_map: Mapping[str, BusinessCalendar] | None = None,
 ) -> FastTermData:
     eff_disc = bond.resolved_discounting(reg, override=discounting)
+    cal = cal_map.get(bond.resolved_calendar(reg)) if cal_map is not None else None
     if not use_cache:
-        return build_fast_terms(bond, settle, discounting=eff_disc, registry=reg)
-    key = (term_sheet_hash(bond), settle.isoformat(), eff_disc, str(reg.source_path))
+        return build_fast_terms(
+            bond, settle, discounting=eff_disc, registry=reg, calendar=cal
+        )
+    key = (term_sheet_key(bond), settle, eff_disc, reg.instance_id)
     cached = _GLOBAL_SCHEDULE_CACHE.get(key)
     if cached is not None:
         return cached
-    terms = build_fast_terms(bond, settle, discounting=eff_disc, registry=reg)
+    terms = build_fast_terms(
+        bond, settle, discounting=eff_disc, registry=reg, calendar=cal
+    )
     _GLOBAL_SCHEDULE_CACHE.put(key, terms)
     return terms
 
@@ -294,6 +383,7 @@ def price_batch(
     reg = registry if registry is not None else load_registry()
     if discounting is not None:
         reg.require_discounting(discounting)
+    cal_map = preload_calendars(reg)
 
     ok_mask = np.zeros(n, dtype=np.bool_)
     dirty_out = np.zeros(n, dtype=np.float64)
@@ -317,10 +407,12 @@ def price_batch(
             raw_bond = term_sheets[i]
             bond_id = _extract_bond_id(raw_bond, i)
             try:
-                bond = validate_term_sheet(raw_bond, registry=reg)
+                bond = _coerce_term_sheet_fast(raw_bond)
                 settle_d = _resolve_settlement_item(settle_seq[i])
                 y_val = _resolve_scalar_f64(yields[i], "yield")
-                terms = _get_or_build_terms(bond, settle_d, discounting, reg, use_cache)
+                terms = _get_or_build_terms(
+                    bond, settle_d, discounting, reg, use_cache, cal_map=cal_map
+                )
                 if 1.0 + (y_val / terms.frequency) <= 0.0:
                     raise InvalidPriceOrYield(
                         f"Yield {y_val} violates compounding domain (1 + y/f > 0)",
@@ -398,6 +490,7 @@ def yield_batch(
     reg = registry if registry is not None else load_registry()
     if discounting is not None:
         reg.require_discounting(discounting)
+    cal_map = preload_calendars(reg)
 
     ok_mask = np.zeros(n, dtype=np.bool_)
     y_out = np.zeros(n, dtype=np.float64)
@@ -415,10 +508,12 @@ def yield_batch(
             raw_bond = term_sheets[i]
             bond_id = _extract_bond_id(raw_bond, i)
             try:
-                bond = validate_term_sheet(raw_bond, registry=reg)
+                bond = _coerce_term_sheet_fast(raw_bond)
                 settle_d = _resolve_settlement_item(settle_seq[i])
                 p_val = _resolve_scalar_f64(target_prices[i], "target_price")
-                terms = _get_or_build_terms(bond, settle_d, discounting, reg, use_cache)
+                terms = _get_or_build_terms(
+                    bond, settle_d, discounting, reg, use_cache, cal_map=cal_map
+                )
                 if not terms.cashflows:
                     raise NonConvergence(
                         "Cannot solve yield on maturity date with zero remaining cash flows",

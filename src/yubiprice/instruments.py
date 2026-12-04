@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
+from yubiprice.calendar import BusinessCalendar
 from yubiprice.config import ConventionRegistry, load_registry
 from yubiprice.errors import (
     InvalidPriceOrYield,
@@ -21,7 +22,7 @@ from yubiprice.errors import (
     InvalidTermSheet,
     UnknownConvention,
 )
-from yubiprice.schedule import generate_schedule
+from yubiprice.schedule import CouponPeriod, generate_schedule
 
 BondType = Literal["fixed_bullet", "zero_coupon", "amortizing"]
 StubChoice = Literal["short_first", "long_first"]
@@ -226,8 +227,15 @@ class BondTermSheet(BaseModel):
         reg.require_discounting(candidate)
         return candidate  # type: ignore[return-value]
 
-    def validate_with_registry(self, registry: ConventionRegistry) -> None:
-        """Validate conventions and amortization alignment against ``registry``."""
+    def validate_with_registry(
+        self,
+        registry: ConventionRegistry,
+        *,
+        check_amortization: bool = True,
+        schedule: tuple[CouponPeriod, ...] | None = None,
+        calendar: BusinessCalendar | None = None,
+    ) -> None:
+        """Validate conventions and optional amortization alignment against ``registry``."""
         freq = self.resolved_frequency(registry)
         self.resolved_day_count(registry)
         bdc = self.resolved_bdc(registry)
@@ -235,60 +243,81 @@ class BondTermSheet(BaseModel):
         eom = self.resolved_eom(registry)
         self.resolved_discounting(registry)
 
-        if self.bond_type == "amortizing" and self.amortization_schedule is not None:
-            sched = generate_schedule(
-                self.issue_date,
-                self.maturity_date,
-                frequency=freq,
-                bdc=bdc,
-                calendar_name=cal_name,
-                eom=eom,
-                first_coupon_date=self.first_coupon_date,
-                stub_type=self.stub_type,
-                registry=registry,
-            )
-            valid_dates = {p.accrual_end for p in sched}
-            prev_date: dt.date | None = None
-            total_principal = Decimal(0)
-            ctx = registry.decimal_context()
-            for item in self.amortization_schedule:
-                if prev_date is not None and item.date <= prev_date:
-                    raise InvalidSchedule(
-                        "Amortization dates must be strictly increasing",
-                        context={"prev": prev_date.isoformat(), "curr": item.date.isoformat()},
-                    )
-                if item.date not in valid_dates:
-                    raise InvalidSchedule(
-                        f"Amortization date {item.date.isoformat()} does not match any "
-                        "scheduled coupon accrual_end date",
-                        context={
-                            "date": item.date.isoformat(),
-                            "valid_dates": [d.isoformat() for d in sorted(valid_dates)],
-                        },
-                    )
-                prev_date = item.date
-                total_principal = ctx.add(total_principal, item.amount)
-
-            if total_principal != self.face_value:
-                raise InvalidSchedule(
-                    f"Sum of scheduled principal ({total_principal}) must equal "
-                    f"face_value ({self.face_value})",
-                    context={
-                        "sum_principal": str(total_principal),
-                        "face_value": str(self.face_value),
-                    },
+        if (
+            check_amortization
+            and self.bond_type == "amortizing"
+            and self.amortization_schedule is not None
+        ):
+            sched = (
+                schedule
+                if schedule is not None
+                else generate_schedule(
+                    self.issue_date,
+                    self.maturity_date,
+                    frequency=freq,
+                    bdc=bdc,
+                    calendar_name=cal_name,
+                    eom=eom,
+                    first_coupon_date=self.first_coupon_date,
+                    stub_type=self.stub_type,
+                    registry=registry,
+                    calendar=calendar,
                 )
+            )
+            validate_amortization_against_schedule(self, sched, registry)
+
+
+def validate_amortization_against_schedule(
+    bond: BondTermSheet,
+    sched: tuple[CouponPeriod, ...],
+    registry: ConventionRegistry,
+) -> None:
+    """Validate strictly increasing amortizing principal dates & sum == ``face_value``."""
+    if bond.bond_type != "amortizing" or bond.amortization_schedule is None:
+        return
+    valid_dates = {p.accrual_end for p in sched}
+    prev_date: dt.date | None = None
+    total_principal = Decimal(0)
+    ctx = registry.decimal_context()
+    for item in bond.amortization_schedule:
+        if prev_date is not None and item.date <= prev_date:
+            raise InvalidSchedule(
+                "Amortization dates must be strictly increasing",
+                context={"prev": prev_date.isoformat(), "curr": item.date.isoformat()},
+            )
+        if item.date not in valid_dates:
+            raise InvalidSchedule(
+                f"Amortization date {item.date.isoformat()} does not match any "
+                "scheduled coupon accrual_end date",
+                context={
+                    "date": item.date.isoformat(),
+                    "valid_dates": [d.isoformat() for d in sorted(valid_dates)],
+                },
+            )
+        prev_date = item.date
+        total_principal = ctx.add(total_principal, item.amount)
+
+    if total_principal != bond.face_value:
+        raise InvalidSchedule(
+            f"Sum of scheduled principal ({total_principal}) must equal "
+            f"face_value ({bond.face_value})",
+            context={
+                "sum_principal": str(total_principal),
+                "face_value": str(bond.face_value),
+            },
+        )
 
 
 def validate_term_sheet(
     data: Mapping[str, Any] | BondTermSheet,
     *,
     registry: ConventionRegistry | None = None,
+    check_amortization: bool = True,
 ) -> BondTermSheet:
     """Validate raw term-sheet mapping into ``BondTermSheet``, raising typed errors."""
     if isinstance(data, BondTermSheet):
         if registry is not None:
-            data.validate_with_registry(registry)
+            data.validate_with_registry(registry, check_amortization=check_amortization)
         return data
     try:
         bond = BondTermSheet.model_validate(dict(data))
@@ -298,5 +327,5 @@ def validate_term_sheet(
             context={"errors": exc.errors()},
         ) from exc
     if registry is not None:
-        bond.validate_with_registry(registry)
+        bond.validate_with_registry(registry, check_amortization=check_amortization)
     return bond

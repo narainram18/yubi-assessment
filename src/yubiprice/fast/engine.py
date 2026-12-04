@@ -21,6 +21,7 @@ from typing import Literal
 import numpy as np
 from numpy.typing import NDArray
 
+from yubiprice.calendar import BusinessCalendar
 from yubiprice.config import ConventionRegistry, load_registry
 from yubiprice.daycount import day_count_days, icma_subintervals
 from yubiprice.errors import (
@@ -30,7 +31,11 @@ from yubiprice.errors import (
     SettlementAfterMaturity,
     SettlementBeforeIssue,
 )
-from yubiprice.instruments import BondTermSheet, DiscountingMethod
+from yubiprice.instruments import (
+    BondTermSheet,
+    DiscountingMethod,
+    validate_amortization_against_schedule,
+)
 from yubiprice.schedule import generate_schedule
 
 FloatArray = NDArray[np.float64]
@@ -145,10 +150,18 @@ def build_fast_terms(
     *,
     discounting: DiscountingMethod | None = None,
     registry: ConventionRegistry | None = None,
+    calendar: BusinessCalendar | None = None,
 ) -> FastTermData:
     """Build float64 cash flows, accrued interest, and discount exponents for fast pricing."""
     reg = registry if registry is not None else load_registry()
-    bond.validate_with_registry(reg)
+    is_amort_at_maturity = (
+        bond.bond_type == "amortizing" and settlement_date == bond.maturity_date
+    )
+    bond.validate_with_registry(
+        reg,
+        check_amortization=is_amort_at_maturity,
+        calendar=calendar,
+    )
 
     if settlement_date < bond.issue_date:
         raise SettlementBeforeIssue(
@@ -216,7 +229,9 @@ def build_fast_terms(
         first_coupon_date=bond.first_coupon_date,
         stub_type=bond.stub_type,
         registry=reg,
+        calendar=calendar,
     )
+    validate_amortization_against_schedule(bond, sched, reg)
 
     principal_by_date: dict[dt.date, float] = {}
     if bond.bond_type == "amortizing":
