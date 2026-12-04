@@ -1,4 +1,4 @@
-.PHONY: run test bench lint wordcount
+.PHONY: run test test-all bench lint wordcount
 
 ifeq ($(OS),Windows_NT)
   PY := $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,python)
@@ -11,6 +11,9 @@ run:
 	docker run --rm yubiprice:latest
 
 test:
+	$(PY) -m pytest -m "not slow"
+
+test-all:
 	$(PY) -m pytest
 
 bench:
