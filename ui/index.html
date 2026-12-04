@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>yubiprice — Deterministic Bond Valuation & Elasticity Workbench</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f9;
+      --border: #d8e0eb;
+      --text: #142033;
+      --muted: #5b6b82;
+      --accent: #0f62fe;
+      --accent-soft: #e5efff;
+      --ok: #0e7c47;
+      --warn: #b45309;
+      --err-bg: #fef2f2;
+      --err-border: #ef4444;
+      --err-text: #991b1b;
+      --grid: #e3e9f2;
+      --ci-fill: rgba(15, 98, 254, 0.14);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0c121e;
+      --surface: #141d2e;
+      --surface-alt: #1b273d;
+      --border: #2a3954;
+      --text: #eaf0f8;
+      --muted: #9aa9c1;
+      --accent: #4d8eff;
+      --accent-soft: #1a2d4f;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err-bg: #3b1219;
+      --err-border: #f87171;
+      --err-text: #fecaca;
+      --grid: #24334d;
+      --ci-fill: rgba(77, 142, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    button:hover { opacity: 0.92; }
+
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .error-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      font-size: 0.9rem;
+    }
+    .error-banner.visible { display: block; }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid-top { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field.full { grid-column: 1 / -1; }
+    label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    input, select {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.88rem;
+      width: 100%;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .kpi .label { font-size: 0.75rem; color: var(--muted); }
+    .kpi .value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-box {
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    svg.plot {
+      width: 100%;
+      height: 260px;
+      display: block;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 280px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--surface-alt);
+      position: sticky;
+      top: 0;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    th:first-child, td:first-child { text-align: center; }
+
+    .elasticity-layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .elasticity-layout { grid-template-columns: 1fr; }
+    }
+    .note { font-size: 0.8rem; color: var(--muted); margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>yubiprice Valuation Workbench</h1>
+      <p>Local offline UI: Decimal reference pricer, vectorized batch &amp; risk, synthetic demand elasticity</p>
+    </div>
+    <div class="header-actions">
+      <select id="portfolioPreset" aria-label="Sample Bond Preset"></select>
+      <button id="themeToggle" type="button">Dark Mode</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="errorBanner" class="error-banner" role="alert"></div>
+
+    <div class="grid-top">
+      <section class="card">
+        <h2>Term Sheet &amp; Inputs <span class="badge" id="engineModeBadge">Decimal Ref</span></h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="bond_id">Bond ID</label>
+            <input id="bond_id" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="bond_type">Bond Type</label>
+            <select id="bond_type">
+              <option value="fixed_bullet">fixed_bullet</option>
+              <option value="zero_coupon">zero_coupon</option>
+              <option value="amortizing">amortizing</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="face_value">Face Value</label>
+            <input id="face_value" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="coupon_rate">Coupon Rate (decimal)</label>
+            <input id="coupon_rate" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="issue_date">Issue Date</label>
+            <input id="issue_date" type="date" />
+          </div>
+          <div class="form-field">
+            <label for="maturity_date">Maturity Date</label>
+            <input id="maturity_date" type="date" />
+          </div>
+          <div class="form-field">
+            <label for="settlement_date">Settlement Date</label>
+            <input id="settlement_date" type="date" />
+          </div>
+          <div class="form-field">
+            <label for="frequency">Frequency</label>
+            <select id="frequency">
+              <option value="1">1 (Annual)</option>
+              <option value="2">2 (Semi-Annual)</option>
+              <option value="4">4 (Quarterly)</option>
+              <option value="12">12 (Monthly)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="day_count">Day Count</label>
+            <select id="day_count"></select>
+          </div>
+          <div class="form-field">
+            <label for="business_day_convention">Business Day Conv</label>
+            <select id="business_day_convention"></select>
+          </div>
+          <div class="form-field">
+            <label for="calendar">Calendar</label>
+            <select id="calendar"></select>
+          </div>
+          <div class="form-field">
+            <label for="discounting">Discounting Mode</label>
+            <select id="discounting"></select>
+          </div>
+          <div class="form-field">
+            <label for="yield_rate">Yield (decimal, e.g. 0.0725)</label>
+            <input id="yield_rate" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="target_price">Target Clean Price (for YTM)</label>
+            <input id="target_price" type="text" />
+          </div>
+        </div>
+        <div class="action-row">
+          <button id="btnPrice" class="primary" type="button">Price &amp; Risk</button>
+          <button id="btnYield" type="button">Solve Yield from Price</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Valuation, Risk &amp; Cash-Flow Schedule <span class="badge" id="curveLabel">Price-Yield Curve</span></h2>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="label">Clean Price</div><div class="value" id="kpiClean">-</div></div>
+          <div class="kpi"><div class="label">Dirty Price</div><div class="value" id="kpiDirty">-</div></div>
+          <div class="kpi"><div class="label">Accrued Interest</div><div class="value" id="kpiAI">-</div></div>
+          <div class="kpi"><div class="label">YTM (%)</div><div class="value" id="kpiYtm">-</div></div>
+          <div class="kpi"><div class="label">Macaulay Dur (y)</div><div class="value" id="kpiMac">-</div></div>
+          <div class="kpi"><div class="label">Modified Dur</div><div class="value" id="kpiMod">-</div></div>
+          <div class="kpi"><div class="label">Convexity</div><div class="value" id="kpiConv">-</div></div>
+          <div class="kpi"><div class="label">DV01 (+1bp)</div><div class="value" id="kpiDv01">-</div></div>
+        </div>
+
+        <div class="chart-box">
+          <svg id="pyChart" class="plot" viewBox="0 0 680 240" aria-label="Price-Yield Curve"></svg>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Accrual Start</th>
+                <th>Accrual End</th>
+                <th>Payment Date</th>
+                <th>Interest</th>
+                <th>Principal</th>
+                <th>Total CF</th>
+                <th>Exponent</th>
+                <th>Present Value</th>
+              </tr>
+            </thead>
+            <tbody id="cfTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Primary-Issue Demand Elasticity <span class="badge">SYNTHETIC SEEDED ORDER BOOK</span></h2>
+      <div class="elasticity-layout">
+        <div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="elRefPrice">Reference Price (per 100)</label>
+              <input id="elRefPrice" type="number" step="0.01" />
+            </div>
+            <div class="form-field">
+              <label for="elTargetSize">Target Issue Size</label>
+              <input id="elTargetSize" type="number" step="10" />
+            </div>
+            <div class="form-field full">
+              <label for="elOrdersJson">Order Book (JSON rows: price / quantity)</label>
+              <input id="elSeed" type="hidden" value="20261206" />
+              <textarea id="elOrdersJson" rows="7" style="width:100%; background:var(--surface-alt); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px; font-family:monospace; font-size:0.78rem;"></textarea>
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="btnElasticity" class="primary" type="button">Analyze Demand Curve</button>
+          </div>
+          <p class="note">Linear OLS demand Q(P) = a - bP bounded on Q &gt; 0. Revenue R(P) = P*Q(P) peaks at P* = a/(2b) where elasticity e = -1.</p>
+        </div>
+
+        <div>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="label">Linear Fit (a, b, R2)</div><div class="value" id="elFit">-</div></div>
+            <div class="kpi"><div class="label">Ref e(P) [95% CI]</div><div class="value" id="elRefE">-</div></div>
+            <div class="kpi"><div class="label">Revenue-Max P* (e=-1)</div><div class="value" id="elPStar">-</div></div>
+            <div class="kpi"><div class="label">Clearing Price / Yield</div><div class="value" id="elPClear">-</div></div>
+          </div>
+          <div class="chart-box">
+            <svg id="elChart" class="plot" viewBox="0 0 680 250" aria-label="Demand Curve"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      let sampleState = null;
+      let activeAmortSchedule = null;
+
+      function el(tag, attrs, text) {
+        const node = document.createElement(tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) {
+            node.setAttribute(k, String(v));
+          }
+        }
+        if (text !== undefined && text !== null) {
+          node.textContent = String(text);
+        }
+        return node;
+      }
+
+      function svgEl(tag, attrs, text) {
+        const node = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) {
+            node.setAttribute(k, String(v));
+          }
+        }
+        if (text !== undefined && text !== null) {
+          node.textContent = String(text);
+        }
+        return node;
+      }
+
+      function showError(msg) {
+        const box = document.getElementById("errorBanner");
+        if (!msg) {
+          box.textContent = "";
+          box.classList.remove("visible");
+          return;
+        }
+        box.textContent = msg;
+        box.classList.add("visible");
+      }
+
+      function setSelectOptions(selectId, items, selected) {
+        const sel = document.getElementById(selectId);
+        sel.replaceChildren();
+        for (const val of items) {
+          const opt = el("option", { value: val }, val);
+          if (val === selected) opt.selected = true;
+          sel.appendChild(opt);
+        }
+      }
+
+      function populateBondForm(entry) {
+        const b = entry.bond || entry;
+        document.getElementById("bond_id").value = b.bond_id || "";
+        document.getElementById("bond_type").value = b.bond_type || "fixed_bullet";
+        document.getElementById("face_value").value = String(b.face_value);
+        document.getElementById("coupon_rate").value = String(b.coupon_rate);
+        document.getElementById("issue_date").value = b.issue_date;
+        document.getElementById("maturity_date").value = b.maturity_date;
+        document.getElementById("frequency").value = String(b.frequency || 2);
+        if (b.day_count) document.getElementById("day_count").value = b.day_count;
+        if (b.business_day_convention) {
+          document.getElementById("business_day_convention").value = b.business_day_convention;
+        }
+        if (b.calendar) document.getElementById("calendar").value = b.calendar;
+        if (b.discounting) document.getElementById("discounting").value = b.discounting;
+        activeAmortSchedule = b.amortization_schedule || null;
+        if (entry.settlement_date) {
+          document.getElementById("settlement_date").value = entry.settlement_date;
+        }
+        if (entry.yield_rate !== undefined) {
+          document.getElementById("yield_rate").value = String(entry.yield_rate);
+        }
+      }
+
+      function readBondFromForm() {
+        const bondType = document.getElementById("bond_type").value;
+        const bond = {
+          bond_id: document.getElementById("bond_id").value.trim() || "UI_BOND",
+          bond_type: bondType,
+          face_value: document.getElementById("face_value").value.trim(),
+          coupon_rate: document.getElementById("coupon_rate").value.trim(),
+          issue_date: document.getElementById("issue_date").value,
+          maturity_date: document.getElementById("maturity_date").value,
+          frequency: Number(document.getElementById("frequency").value),
+          day_count: document.getElementById("day_count").value,
+          business_day_convention: document.getElementById("business_day_convention").value,
+          calendar: document.getElementById("calendar").value,
+          discounting: document.getElementById("discounting").value
+        };
+        if (bondType === "amortizing" && activeAmortSchedule) {
+          bond.amortization_schedule = activeAmortSchedule;
+          bond.end_of_month = false;
+        }
+        return bond;
+      }
+
+      function fmtNum(s, dp) {
+        const n = Number(s);
+        return Number.isFinite(n) ? n.toFixed(dp) : "-";
+      }
+
+      function renderCashflows(rows) {
+        const body = document.getElementById("cfTableBody");
+        body.replaceChildren();
+        for (const r of rows) {
+          const tr = document.createElement("tr");
+          tr.appendChild(el("td", null, r.period_index));
+          tr.appendChild(el("td", null, r.accrual_start));
+          tr.appendChild(el("td", null, r.accrual_end));
+          tr.appendChild(el("td", null, r.payment_date));
+          tr.appendChild(el("td", null, fmtNum(r.interest, 4)));
+          tr.appendChild(el("td", null, fmtNum(r.principal, 4)));
+          tr.appendChild(el("td", null, fmtNum(r.total, 4)));
+          tr.appendChild(el("td", null, fmtNum(r.discount_exponent, 4)));
+          tr.appendChild(el("td", null, fmtNum(r.present_value, 4)));
+          body.appendChild(tr);
+        }
+      }
+
+      function renderPriceYieldSvg(points, currentYield, currentClean) {
+        const svg = document.getElementById("pyChart");
+        svg.replaceChildren();
+        if (!points || points.length === 0) return;
+
+        const w = 680, h = 240, padL = 62, padR = 24, padT = 22, padB = 34;
+        const xs = points.map((p) => p.yield_rate * 100);
+        const ys = points.map((p) => p.clean_price);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        const spanX = Math.max(1e-6, maxX - minX);
+        const spanY = Math.max(1e-6, maxY - minY);
+        const mapX = (x) => padL + ((x - minX) / spanX) * (w - padL - padR);
+        const mapY = (y) => h - padB - ((y - minY) / spanY) * (h - padT - padB);
+
+        for (let i = 0; i <= 4; i++) {
+          const yVal = minY + (i / 4) * spanY;
+          const yPx = mapY(yVal);
+          svg.appendChild(svgEl("line", { x1: padL, y1: yPx, x2: w - padR, y2: yPx, stroke: "var(--grid)", "stroke-width": 1 }));
+          svg.appendChild(svgEl("text", { x: padL - 6, y: yPx + 4, "text-anchor": "end", fill: "var(--muted)", "font-size": 11 }, yVal.toFixed(2)));
+        }
+
+        for (let i = 0; i < points.length; i += 2) {
+          const xPx = mapX(xs[i]);
+          svg.appendChild(svgEl("text", { x: xPx, y: h - 10, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 }, xs[i].toFixed(2) + "%"));
+        }
+
+        const pathD = points.map((p, i) => `${i === 0 ? "M" : "L"}${mapX(p.yield_rate * 100).toFixed(1)},${mapY(p.clean_price).toFixed(1)}`).join(" ");
+        svg.appendChild(svgEl("path", { d: pathD, fill: "none", stroke: "var(--accent)", "stroke-width": 2.5 }));
+
+        for (const p of points) {
+          svg.appendChild(svgEl("circle", { cx: mapX(p.yield_rate * 100), cy: mapY(p.clean_price), r: 3, fill: "var(--accent)" }));
+        }
+
+        const curX = mapX(currentYield * 100);
+        const curY = mapY(currentClean);
+        svg.appendChild(svgEl("circle", { cx: curX, cy: curY, r: 6, fill: "var(--ok)", stroke: "#fff", "stroke-width": 2 }));
+        svg.appendChild(svgEl("text", { x: Math.min(curX + 10, w - 160), y: Math.max(curY - 10, 16), fill: "var(--ok)", "font-size": 11, "font-weight": 700 }, `y=${(currentYield * 100).toFixed(2)}% | P=${currentClean.toFixed(2)}`));
+      }
+
+      function renderElasticitySvg(orders, report) {
+        const svg = document.getElementById("elChart");
+        svg.replaceChildren();
+        if (!orders || orders.length === 0 || !report) return;
+
+        const w = 680, h = 250, padL = 62, padR = 24, padT = 24, padB = 34;
+        const a = report.fit.intercept_a;
+        const b = report.fit.slope_b;
+        const aLo = report.ci_a_95.lower, bHi = report.ci_b_95.upper;
+        const aHi = report.ci_a_95.upper, bLo = report.ci_b_95.lower;
+
+        const pxVals = orders.map((o) => Number(o.price)).filter(Number.isFinite);
+        pxVals.push(report.revenue_max_price);
+        if (report.clearing_price !== null) pxVals.push(report.clearing_price);
+
+        const minP = Math.min(...pxVals) - 0.8;
+        const maxP = Math.max(...pxVals) + 0.8;
+        const qVals = orders.map((o) => Number(o.quantity));
+        const maxQ = Math.max(...qVals, aHi - bLo * minP) * 1.05;
+        const minQ = Math.max(0, Math.min(...qVals, aLo - bHi * maxP) * 0.92);
+
+        const spanP = Math.max(1e-6, maxP - minP);
+        const spanQ = Math.max(1e-6, maxQ - minQ);
+        const mapX = (x) => padL + ((x - minP) / spanP) * (w - padL - padR);
+        const mapY = (y) => h - padB - ((y - minQ) / spanQ) * (h - padT - padB);
+
+        for (let i = 0; i <= 4; i++) {
+          const qTick = minQ + (i / 4) * spanQ;
+          const yPx = mapY(qTick);
+          svg.appendChild(svgEl("line", { x1: padL, y1: yPx, x2: w - padR, y2: yPx, stroke: "var(--grid)", "stroke-width": 1 }));
+          svg.appendChild(svgEl("text", { x: padL - 6, y: yPx + 4, "text-anchor": "end", fill: "var(--muted)", "font-size": 11 }, qTick.toFixed(0)));
+        }
+
+        // 95% CI slope envelope polygon
+        const polyPts = [
+          `${mapX(minP).toFixed(1)},${mapY(aHi - bLo * minP).toFixed(1)}`,
+          `${mapX(maxP).toFixed(1)},${mapY(aHi - bLo * maxP).toFixed(1)}`,
+          `${mapX(maxP).toFixed(1)},${mapY(Math.max(minQ, aLo - bHi * maxP)).toFixed(1)}`,
+          `${mapX(minP).toFixed(1)},${mapY(Math.max(minQ, aLo - bHi * minP)).toFixed(1)}`
+        ].join(" ");
+        svg.appendChild(svgEl("polygon", { points: polyPts, fill: "var(--ci-fill)" }));
+
+        // OLS fit line
+        svg.appendChild(svgEl("line", {
+          x1: mapX(minP), y1: mapY(a - b * minP),
+          x2: mapX(maxP), y2: mapY(a - b * maxP),
+          stroke: "var(--accent)", "stroke-width": 2.4
+        }));
+
+        // Observed scatter quotes
+        for (const o of orders) {
+          svg.appendChild(svgEl("circle", { cx: mapX(o.price), cy: mapY(o.quantity), r: 3.4, fill: "var(--text)", opacity: 0.72 }));
+        }
+
+        // Revenue max P* marker
+        const pStarX = mapX(report.revenue_max_price);
+        svg.appendChild(svgEl("line", { x1: pStarX, y1: padT, x2: pStarX, y2: h - padB, stroke: "var(--warn)", "stroke-width": 1.8, "stroke-dasharray": "5 4" }));
+        svg.appendChild(svgEl("text", { x: Math.min(pStarX + 4, w - 120), y: padT + 12, fill: "var(--warn)", "font-size": 11, "font-weight": 700 }, `P*=${report.revenue_max_price.toFixed(2)} (e=-1)`));
+
+        // Clearing price marker
+        if (report.clearing_price !== null) {
+          const pClrX = mapX(report.clearing_price);
+          svg.appendChild(svgEl("line", { x1: pClrX, y1: padT, x2: pClrX, y2: h - padB, stroke: "var(--ok)", "stroke-width": 1.8, "stroke-dasharray": "3 3" }));
+          svg.appendChild(svgEl("text", { x: Math.max(padL + 4, pClrX - 96), y: padT + 26, fill: "var(--ok)", "font-size": 11, "font-weight": 700 }, `P_clear=${report.clearing_price.toFixed(2)}`));
+        }
+
+        svg.appendChild(svgEl("text", { x: padL, y: h - 10, fill: "var(--muted)", "font-size": 11 }, minP.toFixed(2)));
+        svg.appendChild(svgEl("text", { x: w - padR, y: h - 10, "text-anchor": "end", fill: "var(--muted)", "font-size": 11 }, maxP.toFixed(2)));
+      }
+
+      async function postJson(url, body) {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(`${data.error_type || "Error"}: ${data.message || data.detail || "Request failed"}`);
+        }
+        return data;
+      }
+
+      async function runPriceAndRisk() {
+        showError("");
+        try {
+          const bond = readBondFromForm();
+          const settle = document.getElementById("settlement_date").value;
+          const yld = document.getElementById("yield_rate").value.trim();
+          const disc = document.getElementById("discounting").value;
+
+          const [pData, rData] = await Promise.all([
+            postJson("/price", { bond, settlement_date: settle, yield_rate: yld, discounting: disc, include_curve: false }),
+            postJson("/risk", { bond, settlement_date: settle, yield_rate: yld, discounting: disc, include_curve: true })
+          ]);
+
+          document.getElementById("target_price").value = fmtNum(pData.clean_price, 4);
+          document.getElementById("kpiClean").textContent = fmtNum(pData.clean_price, 4);
+          document.getElementById("kpiDirty").textContent = fmtNum(pData.dirty_price, 4);
+          document.getElementById("kpiAI").textContent = fmtNum(pData.accrued_interest, 4);
+          document.getElementById("kpiYtm").textContent = (Number(pData.yield_rate) * 100).toFixed(4) + "%";
+          document.getElementById("kpiMac").textContent = fmtNum(rData.macaulay_duration, 4);
+          document.getElementById("kpiMod").textContent = fmtNum(rData.modified_duration, 4);
+          document.getElementById("kpiConv").textContent = fmtNum(rData.convexity, 4);
+          document.getElementById("kpiDv01").textContent = fmtNum(rData.dv01, 5);
+
+          renderCashflows(pData.remaining_cashflows);
+          renderPriceYieldSvg(rData.curve_points, Number(pData.yield_rate), Number(pData.clean_price));
+        } catch (err) {
+          showError(err.message);
+        }
+      }
+
+      async function runSolveYield() {
+        showError("");
+        try {
+          const bond = readBondFromForm();
+          const settle = document.getElementById("settlement_date").value;
+          const targetPx = document.getElementById("target_price").value.trim();
+          const disc = document.getElementById("discounting").value;
+
+          const yData = await postJson("/yield", {
+            bond, settlement_date: settle, target_price: targetPx, price_type: "clean", discounting: disc
+          });
+          document.getElementById("yield_rate").value = Number(yData.yield_rate).toFixed(8);
+          await runPriceAndRisk();
+        } catch (err) {
+          showError(err.message);
+        }
+      }
+
+      async function runElasticity() {
+        showError("");
+        try {
+          const orders = JSON.parse(document.getElementById("elOrdersJson").value);
+          const refPrice = Number(document.getElementById("elRefPrice").value);
+          const targetSize = Number(document.getElementById("elTargetSize").value);
+          const bond = readBondFromForm();
+          const settle = document.getElementById("settlement_date").value;
+          const rep = await postJson("/elasticity", {
+            orders,
+            reference_price: refPrice,
+            target_size: targetSize,
+            bond,
+            settlement_date: settle,
+            seed: Number(document.getElementById("elSeed").value) || 20261206
+          });
+          document.getElementById("elFit").textContent = `a=${rep.fit.intercept_a.toFixed(1)}, b=${rep.fit.slope_b.toFixed(2)} (R2=${rep.fit.r_squared.toFixed(3)})`;
+          document.getElementById("elRefE").textContent = `${rep.elasticity_at_reference.toFixed(3)} [${rep.ci_reference_elasticity_95.lower.toFixed(2)}, ${rep.ci_reference_elasticity_95.upper.toFixed(2)}]`;
+          document.getElementById("elPStar").textContent = `${rep.revenue_max_price.toFixed(3)} (Q=${rep.revenue_max_quantity.toFixed(0)})`;
+          const yText = rep.yield_equivalent ? ` (${(rep.yield_equivalent.implied_yield_exact * 100).toFixed(3)}%)` : "";
+          document.getElementById("elPClear").textContent = rep.clearing_price !== null ? `${rep.clearing_price.toFixed(3)}${yText}` : "-";
+          renderElasticitySvg(orders, rep);
+        } catch (err) {
+          showError(err.message);
+        }
+      }
+
+      async function init() {
+        try {
+          const [hResp, sResp] = await Promise.all([fetch("/health"), fetch("/sample")]);
+          const health = await hResp.json();
+          const sample = await sResp.json();
+          sampleState = sample;
+
+          const conv = health.conventions;
+          setSelectOptions("day_count", conv.day_counts, sample.sample_bond.day_count);
+          setSelectOptions("business_day_convention", conv.business_day_conventions, sample.sample_bond.business_day_convention);
+          setSelectOptions("calendar", conv.calendars, sample.sample_bond.calendar);
+          setSelectOptions("discounting", conv.discounting_methods, "street_periodic");
+
+          const presetSel = document.getElementById("portfolioPreset");
+          presetSel.replaceChildren();
+          const items = sample.sample_portfolio.items || [];
+          items.forEach((it, idx) => {
+            const opt = el("option", { value: idx }, `${it.bond.bond_id} (${it.bond.bond_type})`);
+            presetSel.appendChild(opt);
+          });
+          presetSel.addEventListener("change", () => {
+            const item = sampleState.sample_portfolio.items[Number(presetSel.value)];
+            if (item) {
+              populateBondForm(item);
+              runPriceAndRisk();
+            }
+          });
+
+          if (items.length > 0) {
+            populateBondForm(items[0]);
+          } else {
+            populateBondForm({ bond: sample.sample_bond, settlement_date: sample.sample_order_book.settlement_date, yield_rate: "0.0725" });
+          }
+
+          const ob = sample.sample_order_book;
+          document.getElementById("elRefPrice").value = String(ob.reference_price);
+          document.getElementById("elTargetSize").value = String(ob.target_issue_size);
+          document.getElementById("elOrdersJson").value = JSON.stringify(ob.orders);
+
+          await runPriceAndRisk();
+          await runElasticity();
+        } catch (err) {
+          showError(`Failed to initialize from local API: ${err.message}`);
+        }
+      }
+
+      document.getElementById("btnPrice").addEventListener("click", runPriceAndRisk);
+      document.getElementById("btnYield").addEventListener("click", runSolveYield);
+      document.getElementById("btnElasticity").addEventListener("click", runElasticity);
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        const html = document.documentElement;
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+        document.getElementById("themeToggle").textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+      });
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
