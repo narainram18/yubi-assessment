@@ -1,33 +1,83 @@
-Submission Header: Problem 1 – High-Precision Bond Pricing Engine
-Candidate Name: Narain Ram R M
-Institution & Roll Identifier: Vellore Institute of Technology, Chennai | 23BRS1052
-GitHub Repository Link: https://github.com/narainram18/yubi-assessment
-Target Commit Hash: 190f09e9330cef3f609507336d878c1d991d3d6d (docs-only commits follow; the submitted SHA is the commit tagged submission-final)
+**Submission Header:** Problem 1 – High-Precision Bond Pricing Engine
+**Candidate Name:** Narain Ram R M
+**Institution & Roll Identifier:** Vellore Institute of Technology, Chennai | 23BRS1052
+**GitHub Repository Link:** https://github.com/narainram18/yubi-assessment
+**Target Commit Hash:** 190f09e9330cef3f609507336d878c1d991d3d6d
 
-1. Problem Definition
-Fixed-income pricing requires exact parity across day-count, schedule, and business-day conventions (`30/360 US`, `30E/360`, `ACT/360`, `ACT/365F`, `ACT/ACT ISDA`, `ACT/ACT ICMA`) plus portfolio throughput under determinism, per-row isolation, non-finite guards, and config-driven updates.
+*Later commits add only documentation. The submitted commit is tagged `submission-final`.*
 
-2. Solution Approach with Use Case
-Mulya pairs a 50-digit pure-`Decimal` reference engine (no-float AST/runtime checks) with a NumPy `float64` batch engine (`price_batch`, `yield_batch`). It supports fixed-bullet, zero-coupon, and amortizing bonds under `street_periodic` (`w=YearFrac(s,n)/YearFrac(p,n)`, `AI=Principal*c*YearFrac(p,s)`) and `yearfrac_compounded`, Brent/Newton YTM, analytic/bump risk, Z-spread, and Yield-to-Worst. Issuance use case: linear OLS demand (`Q=a-bP`, `e(P)=-bP/(a-bP)`) on a synthetic seeded order book (`data/sample/`) recovers `a,b` inside 95% CIs (`R2=0.9231`), peaks revenue at `P*=104.3364` (`e=-1.0000`), and solves clearing price `99.5492` (exact yield `7.3597%` vs `7.3594%` duration).
+## 1. Problem Definition
 
-3. User Interface Design
-A single-file offline workbench (`ui/index.html`, no external URLs, enforced by a test) calls the API for pricing, yield, risk and elasticity. It has light/dark modes, SVG price-yield and demand charts, a cash-flow table and structured HTTP 422 error banners. Curve pricing, YTW and batch are exposed through the API and the CLI (`price`, `yield`, `risk`, `batch`, `curve-price`, `ytw`, `elasticity`, `demo`). Screenshots: `docs/screenshots/`.
+- Price bonds exactly under mixed conventions: six day-counts (`30/360 US`, `30E/360`, `ACT/360`, `ACT/365F`, `ACT/ACT ISDA`, `ACT/ACT ICMA`), schedules and business-day rules.
+- Stay deterministic at portfolio scale: one bad bond must not poison a batch, NaN/Infinity must never escape, and convention changes need configuration, not code.
 
-4. System Architecture & Technical Approach
-Rules load from `config/conventions.yaml` (`MULYA_CONFIG`, mtime-cached); six live drills verify config-only changes. Batch pricing packs masked matrices with fixed column-order summation (I10), cached term sheets (`13.73x` warm 10k speedup), and `chunk_size` memory bounds. FastAPI rejects `NaN`/`Infinity`. Lockfiles (`requirements*.lock`) and digest-pinned non-root `python:3.12.13-slim-bookworm` clean-build cold (`--no-cache`) in `50.23s` and pass offline (`--network none`) in `21.53s`.
+## 2. Solution Approach with Use Case
 
-5. Invariants, Concurrency & Edge Conditions
-Hypothesis, parity, and API-fuzz suites verify I1–I15 (17 property tests × 5 seeds × 2,000 examples, `0` failures), backed by dev-only QuantLib 1.44 oracle checks (`data/oracle/`, noting `30/360 US` day-31 and street-discounting diffs) and 3 × 127 flake-free runs. Native `make test` runs `127` tests (`128` with `slow`); container `make run` runs `42` core tests plus demos (`~22s`). Guards isolate post-maturity, degenerate `30/360`, extrapolation, fuzzing (`0` 500s/`NaN`s), `BatchRowError`, and concurrent calls.
+**User journey:**
+1. Enter a term sheet (bullet, zero-coupon, amortizing, optional call/put) and settlement date via UI, CLI or API.
+2. Mulya validates it and builds the schedule from `config/conventions.yaml`.
+3. Give a yield or price; get clean, dirty, accrued, duration, convexity, DV01.
+4. Send many bonds to `/batch`; each row succeeds or returns its own typed error.
+5. Optionally price off a zero curve (Z-spread) or get Yield-to-Worst.
+6. Issuer use case: fit a synthetic order book `Q=a-bP`. Revenue peaks at `P*=104.3364` (`e=-1`); clearing price `99.5492` implies yield `7.3597%` (duration approximation `7.3594%`); true `a,b` fall inside 95% CIs.
 
-6. Empirical Benchmarks & Performance Metrics
-All market data (curve, order books, calendar) is synthetic/sample. Measured on Windows (`i5-11320H`, Python 3.12.13, NumPy 2.5.5, `seed=20261204`) and Linux Docker (`WSL2`, 4 cores):
-- **Scalar p50 (Ref vs Fast):** `price_from_yield` `0.4807ms` vs `0.5698ms` (`0.84x` native; `0.97x` Docker); `yield_from_price` `1.9200ms` vs `1.4426ms` (`1.33x` native; `1.47x` Docker).
-- **Batch (`N=5,000`):** `price_batch` `111.98x` speedup (`108.45x` Docker), max rel error `8.044e-16`; `yield_batch` `182.78x` (`234.75x` Docker), max rel error `1.454e-13` (`1.477e-13` Docker).
-- **Warm 100k:** native `1.5043s` (`66,476.5` bonds/s, `845.65 MiB` traced, `933.23 MiB` RSS; up `4.82x` from `13,787.5`/s before the Phase 8b optimizations); chunked peak `92,310.5`/s native (`chunk_size=1000`, `15.71 MiB` traced) and `101,908.8`/s Docker (`chunk_size=5000`).
-- **Parity (`1e-12` bound):** `100k` bonds max rel `1.015e-14` (`street_periodic`), `2.472e-14` (`yearfrac_compounded`); 5 unseen 5k seeds `<= 9.148e-15`.
+**Decision trade-offs:**
+- Exact `Decimal` reference plus fast `float64` batch engine, with parity tests proving agreement.
+- Conventions in config, so they can change live.
+- Two discounting modes (`street_periodic`, Excel-style; `yearfrac_compounded`, QuantLib-style) because they differ on ACT/360, ACT/365F and 30/360 US day-31.
+- Linear demand, since constant elasticity has no revenue maximum.
 
-7. Trade-Off Analysis & Scalability Limits
-Exact `Decimal` pricing is about two orders of magnitude slower than the float64 batch engine, and the fast engine is not faster for a single bond (`0.84x` native) because of matrix packing. Profiling at N=100k: cold runs spend `93.5%` in per-row validation and schedule generation (`15.8s`, `~6.3k` bonds/s); the schedule cache and config fixes cut the warm breakdown total to `1.34s` (validation share `20.9%`, `~0.28s`). At 10x (1M bonds) this extrapolates to `~160s` cold, and unchunked padded matrices need `~6.2 GiB`, which `chunk_size` bounds (`15.71 MiB` traced at 100k). Remediation: columnar (Arrow-style) ingest, persisted schedules keyed by term sheet, Numba/Rust kernels, sharding by convention. Bit-identity across OSes stops at `libm` 1-ULP differences.
+## 3. User Interface Design
 
-8. AI Assistance Audit Log
-Tools: Google Antigravity (model(s): Gemini Hydrogen 4 (Extra High)) wrote and tested the code from step-by-step prompts; Claude (Anthropic), in a separate chat, was used for planning, prompt writing and reviewing results. Every claim was re-verified by tests. Incidents (`AI_LOG.md`): (1) ACT/ACT ICMA single-period check misclassified a leap-year span (`2024-02-28..2024-03-31`, `0.002604` error vs QuantLib 1.44); replaced exact date-equality heuristic with single-step boundary check preserving stub bounds. (2) A float64 yield tolerance of `1e-9` failed in Linux Docker (residual `1.16e-8` at face 10,000); fixed with a price-scaled tolerance. (3) A hardcoded Windows golden SHA-256 broke under glibc; now scoped per-OS plus intra-OS determinism. (4) A 2,000-example fuzz found a 3-day call implying a `10.78B%` yield; the generator now enforces at least 30 days while the solver still raises `NonConvergence`.
+A single-file offline page (`ui/index.html`, no external URLs, test-enforced) offers pricing, yield, risk and elasticity, with light/dark modes, SVG price-yield and demand charts, a cash-flow table and structured error banners. Curve pricing, YTW and batch run via API and CLI.
+
+## 4. System Architecture & Technical Approach
+
+**Formulation:**
+- Dirty price `Σ CF_k/(1+y/f)^(w+k)`, `w=YearFrac(s,n)/YearFrac(p,n)`; accrued `=Principal·c·YearFrac(p,s)`; clean = dirty − accrued.
+- Yield by bracketed Brent plus Newton polish; analytic duration, convexity, DV01 checked against a ±1bp bump.
+- Z-spread `Σ CF·DF(t)·e^(−s·t)`; YTW = min(YTM, call yields).
+
+**Data structures and algorithms:**
+- 50-digit `Decimal` reference engine (no-float AST checks).
+- Padded, masked NumPy matrices with fixed column-order summation (bit-identical, I10); cached term sheets and `chunk_size` bound time and memory.
+- Hash-pinned lockfiles and a digest-pinned non-root image: cold build `50.23s`, offline run `21.53s`.
+
+## 5. Invariants, Concurrency & Edge Conditions
+
+**Invariants:**
+- I1–I15 verified by Hypothesis, parity and API-fuzz suites: 17 property tests × 5 seeds × 2,000 examples, `0` failures.
+- QuantLib 1.44 cross-checks (`data/oracle/`); known `30/360 US` day-31 and street-discounting differences are asserted.
+- `make test` runs `127` tests; `make run` runs `42` core tests plus demos.
+
+**Edge cases tested:** post-maturity settlement, degenerate `30/360` zero exponent, curve extrapolation, malformed/NaN fuzzing (`0` HTTP 500s), per-row `BatchRowError`, concurrent calls matching sequential results.
+
+## 6. Empirical Benchmarks & Performance Metrics
+
+**Environment:** all market data is synthetic/sample. Windows `i5-11320H`, Python 3.12.13, NumPy 2.5.5, `seed=20261204`; Linux Docker (`WSL2`, 4 cores).
+- **Scalar p50 (Ref vs Fast):** `price_from_yield` `0.4807ms` vs `0.5698ms` (`0.84x`); `yield_from_price` `1.9200ms` vs `1.4426ms` (`1.33x`).
+- **Batch (`N=5,000`):** price `111.98x` (error `8.044e-16`); yield `182.78x` (error `1.454e-13`).
+- **Warm 100k:** `66,476.5` bonds/s (`4.82x` over `13,787.5`/s before optimization); Docker chunked peak `101,908.8`/s.
+- **Parity (`1e-12` bound):** 100k bonds `<= 2.472e-14`; five unseen 5k seeds `<= 9.148e-15`.
+
+## 7. Trade-Off Analysis & Scalability Limits
+
+**Trade-offs:**
+- `Decimal` is about two orders of magnitude slower than batch; for a single bond the fast engine is not faster (`0.84x`) because of packing.
+- Cross-OS bit-identity stops at `libm` 1-ULP differences.
+
+**Bottlenecks at 10x:**
+- At 100k, cold runs spend `93.5%` in validation and schedule generation (`~6.3k` bonds/s); caching cut the warm total to `1.34s`.
+- At 1M: `~160s` cold (linear extrapolation, not measured) and `~6.2 GiB` of unchunked matrices; `chunk_size` bounds memory (`15.71 MiB` at 100k).
+
+**Remediation:** columnar ingest, persisted schedules, Numba/Rust kernels, sharding by convention.
+
+## 8. AI Assistance Audit Log
+
+**Tools:** Google Antigravity (Gemini Hydrogen 4 (Extra High)) wrote and tested the code from prompts; Claude (Anthropic), in a separate chat, helped with planning, prompts and reviewing results.
+
+**Flawed AI output found and fixed (`AI_LOG.md`):**
+1. ACT/ACT ICMA misclassified a leap-year span (error `0.002604` vs QuantLib); fixed with a boundary check.
+2. A `1e-9` float64 yield tolerance failed in Linux Docker (residual `1.16e-8`); fixed with price-scaled tolerance.
+3. A hardcoded Windows SHA-256 broke under glibc; now per-OS plus intra-OS determinism.
+4. Fuzzing found a 3-day call implying `10.78B%` yield; generator now enforces 30 days; solver still raises `NonConvergence`.
