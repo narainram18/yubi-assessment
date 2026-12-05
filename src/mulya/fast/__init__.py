@@ -1,6 +1,6 @@
 """Vectorized float64 NumPy batch pricing engine."""
 
-from yubiprice.fast.engine import (
+from mulya.fast.engine import (
     BatchMatrixInputs,
     FastBatchResult,
     FastTermData,

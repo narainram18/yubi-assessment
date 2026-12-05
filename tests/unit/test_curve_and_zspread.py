@@ -10,17 +10,17 @@ from pathlib import Path
 
 import pytest
 
-from yubiprice.config import load_registry
-from yubiprice.curve import (
+from mulya.config import load_registry
+from mulya.curve import (
     ZeroCurve,
     ZeroCurveNode,
     load_curve,
     price_from_curve,
     z_spread_from_price,
 )
-from yubiprice.errors import InvalidCurve, InvalidPriceOrYield, NonConvergence
-from yubiprice.instruments import BondTermSheet, PrincipalPayment
-from yubiprice.reference.engine import price_bond
+from mulya.errors import InvalidCurve, InvalidPriceOrYield, NonConvergence
+from mulya.instruments import BondTermSheet, PrincipalPayment
+from mulya.reference.engine import price_bond
 
 
 def _sample_curve() -> ZeroCurve:
@@ -248,7 +248,7 @@ def test_curve_module_forbids_floats_at_runtime_and_ast(repo_root: Path) -> None
     with pytest.raises(InvalidPriceOrYield):
         z_spread_from_price(bond, settle, curve, 100.0)  # type: ignore[arg-type]
 
-    rel = "src/yubiprice/curve.py"
+    rel = "src/mulya/curve.py"
     tree = ast.parse((repo_root / rel).read_text(encoding="utf-8"), filename=rel)
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, float):

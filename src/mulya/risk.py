@@ -24,10 +24,10 @@ import decimal
 from dataclasses import dataclass
 from decimal import Decimal
 
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import InvalidPriceOrYield
-from yubiprice.instruments import BondTermSheet, DiscountingMethod
-from yubiprice.reference.engine import (
+from mulya.config import ConventionRegistry, load_registry
+from mulya.errors import InvalidPriceOrYield
+from mulya.instruments import BondTermSheet, DiscountingMethod
+from mulya.reference.engine import (
     build_pricing_terms,
     decimal_power,
     evaluate_dirty_price_and_derivative,

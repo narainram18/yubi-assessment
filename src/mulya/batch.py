@@ -22,16 +22,16 @@ from typing import Any
 import numpy as np
 from pydantic import ValidationError
 
-from yubiprice.calendar import BusinessCalendar, preload_calendars
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import (
+from mulya.calendar import BusinessCalendar, preload_calendars
+from mulya.config import ConventionRegistry, load_registry
+from mulya.errors import (
     BatchRowError,
     InvalidPriceOrYield,
     InvalidTermSheet,
+    MulyaError,
     NonConvergence,
-    YubiPriceError,
 )
-from yubiprice.fast.engine import (
+from mulya.fast.engine import (
     BoolArray,
     FastTermData,
     FloatArray,
@@ -41,7 +41,7 @@ from yubiprice.fast.engine import (
     price_fast_matrices,
     solve_yield_fast_batch,
 )
-from yubiprice.instruments import BondTermSheet, DiscountingMethod
+from mulya.instruments import BondTermSheet, DiscountingMethod
 
 _CACHE_MAX_SIZE = 200_000
 _NORM_CTX = decimal.Context(prec=100)
@@ -60,9 +60,9 @@ class BatchErrorRecord:
 
     @classmethod
     def from_exception(
-        cls, index: int, bond_id: str, exc: YubiPriceError
+        cls, index: int, bond_id: str, exc: MulyaError
     ) -> BatchErrorRecord:
-        """Create a serializable row error record from a typed ``YubiPriceError``."""
+        """Create a serializable row error record from a typed ``MulyaError``."""
         return cls(
             index=index,
             bond_id=bond_id,
@@ -428,7 +428,7 @@ def price_batch(
                 valid_indices.append(i)
                 valid_terms.append(terms)
                 valid_yields.append(y_val)
-            except YubiPriceError as exc:
+            except MulyaError as exc:
                 errors[i] = BatchErrorRecord.from_exception(i, bond_id, exc)
             except Exception as exc:  # noqa: BLE001 - isolate unexpected row errors safely
                 wrapped = BatchRowError(f"Unexpected error on row {i}: {exc}")
@@ -543,7 +543,7 @@ def yield_batch(
                 valid_indices.append(i)
                 valid_terms.append(terms)
                 valid_targets.append(p_val)
-            except YubiPriceError as exc:
+            except MulyaError as exc:
                 errors[i] = BatchErrorRecord.from_exception(i, bond_id, exc)
             except Exception as exc:  # noqa: BLE001
                 wrapped = BatchRowError(f"Unexpected error on row {i}: {exc}")

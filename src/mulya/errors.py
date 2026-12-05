@@ -1,7 +1,7 @@
-"""Typed failure hierarchy for yubiprice.
+"""Typed failure hierarchy for mulya.
 
 All invalid inputs, unsupported conventions, solver failures, and non-finite
-numerical states raise an explicit ``YubiPriceError`` subclass with structured
+numerical states raise an explicit ``MulyaError`` subclass with structured
 diagnostics rather than returning ``NaN``, ``inf``, or failing silently.
 """
 
@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 
-class YubiPriceError(Exception):
+class MulyaError(Exception):
     """Base typed exception for all deterministic pricing engine failures."""
 
     code: str = "YUBI_PRICE_ERROR"
@@ -31,7 +31,7 @@ class YubiPriceError(Exception):
         }
 
 
-class InvalidTermSheet(YubiPriceError):
+class InvalidTermSheet(MulyaError):
     """Raised when a bond term sheet has contradictory or malformed fields."""
 
     code = "INVALID_TERM_SHEET"
@@ -49,7 +49,7 @@ class SettlementBeforeIssue(InvalidTermSheet):
     code = "SETTLEMENT_BEFORE_ISSUE"
 
 
-class UnknownConvention(YubiPriceError):
+class UnknownConvention(MulyaError):
     """Raised when a day-count, business-day, frequency, or rounding rule is unknown."""
 
     code = "UNKNOWN_CONVENTION"
@@ -61,19 +61,19 @@ class UnknownCalendar(UnknownConvention):
     code = "UNKNOWN_CALENDAR"
 
 
-class InvalidSchedule(YubiPriceError):
+class InvalidSchedule(MulyaError):
     """Raised when coupon or principal schedules violate ordering or face-value invariants."""
 
     code = "INVALID_SCHEDULE"
 
 
-class InvalidPriceOrYield(YubiPriceError):
+class InvalidPriceOrYield(MulyaError):
     """Raised when price, yield, or discount inputs are non-finite or out of domain."""
 
     code = "INVALID_PRICE_OR_YIELD"
 
 
-class NonConvergence(YubiPriceError):
+class NonConvergence(MulyaError):
     """Raised when a root-finding solver (YTM or Z-spread) fails to converge."""
 
     code = "NON_CONVERGENCE"
@@ -104,19 +104,19 @@ class NonConvergence(YubiPriceError):
         self.residual = residual
 
 
-class InvalidCurve(YubiPriceError):
+class InvalidCurve(MulyaError):
     """Raised when a zero/discount curve is empty, unsorted, or contains invalid tenors."""
 
     code = "INVALID_CURVE"
 
 
-class InsufficientMarketData(YubiPriceError):
+class InsufficientMarketData(MulyaError):
     """Raised when order-book data is insufficient or degenerate for elasticity fitting."""
 
     code = "INSUFFICIENT_MARKET_DATA"
 
 
-class BatchRowError(YubiPriceError):
+class BatchRowError(MulyaError):
     """Structured error wrapper for isolating single-row failures in batch execution."""
 
     code = "BATCH_ROW_ERROR"

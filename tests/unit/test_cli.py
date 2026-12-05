@@ -11,16 +11,16 @@ from pathlib import Path
 
 import pytest
 
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import compute_risk
-from yubiprice.yield_solver import yield_from_price
+from mulya.reference.engine import price_bond
+from mulya.risk import compute_risk
+from mulya.yield_solver import yield_from_price
 
 
 def _run_cli(repo_root: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ)
     env["PYTHONPATH"] = str(repo_root / "src")
     return subprocess.run(
-        [sys.executable, "-m", "yubiprice.cli", *args],
+        [sys.executable, "-m", "mulya.cli", *args],
         cwd=str(repo_root),
         env=env,
         capture_output=True,
@@ -43,7 +43,7 @@ def test_cli_price_yield_risk_match_reference_engine(repo_root: Path) -> None:
     assert proc_p.returncode == 0, proc_p.stderr
     p_data = json.loads(proc_p.stdout)
 
-    from yubiprice.instruments import BondTermSheet
+    from mulya.instruments import BondTermSheet
 
     bond = BondTermSheet.model_validate_json(bond_path.read_text(encoding="utf-8"))
     import datetime as dt

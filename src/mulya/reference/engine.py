@@ -40,16 +40,16 @@ import decimal
 from dataclasses import dataclass
 from decimal import Decimal
 
-from yubiprice.cashflows import CashFlow, generate_cashflows
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.daycount import accrued_interest, year_fraction
-from yubiprice.errors import (
+from mulya.cashflows import CashFlow, generate_cashflows
+from mulya.config import ConventionRegistry, load_registry
+from mulya.daycount import accrued_interest, year_fraction
+from mulya.errors import (
     InvalidPriceOrYield,
     SettlementAfterMaturity,
     SettlementBeforeIssue,
 )
-from yubiprice.instruments import BondTermSheet
-from yubiprice.instruments import DiscountingMethod as DiscountingMethod
+from mulya.instruments import BondTermSheet
+from mulya.instruments import DiscountingMethod as DiscountingMethod
 
 
 @dataclass(frozen=True)

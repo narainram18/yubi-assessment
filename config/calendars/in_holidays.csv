@@ -1,4 +1,4 @@
-# SAMPLE DATA: Illustrative Indian fixed-income market holiday calendar for yubiprice.
+# SAMPLE DATA: Illustrative Indian fixed-income market holiday calendar for mulya.
 # Weekends (Saturday/Sunday) and selected national holidays are configured in config/conventions.yaml.
 # Provided strictly as sample data for deterministic testing and demonstrations; not an official RBI/NSE feed.
 date,name,calendar

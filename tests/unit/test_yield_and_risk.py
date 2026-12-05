@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from yubiprice.config import load_registry
-from yubiprice.errors import InvalidPriceOrYield, UnknownConvention
-from yubiprice.instruments import BondTermSheet, PrincipalPayment
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import RiskMetrics, bump_dv01, compute_risk
-from yubiprice.yield_solver import YieldResult, yield_from_price
+from mulya.config import load_registry
+from mulya.errors import InvalidPriceOrYield, UnknownConvention
+from mulya.instruments import BondTermSheet, PrincipalPayment
+from mulya.reference.engine import price_bond
+from mulya.risk import RiskMetrics, bump_dv01, compute_risk
+from mulya.yield_solver import YieldResult, yield_from_price
 
 
 def _bullet(
@@ -154,7 +154,7 @@ def test_phase3_modules_forbid_floats_at_runtime_and_ast(repo_root: Path) -> Non
     with pytest.raises(InvalidPriceOrYield):
         compute_risk(bond, settle, 0.07)  # type: ignore[arg-type]
 
-    for rel in ("src/yubiprice/yield_solver.py", "src/yubiprice/risk.py"):
+    for rel in ("src/mulya/yield_solver.py", "src/mulya/risk.py"):
         tree = ast.parse((repo_root / rel).read_text(encoding="utf-8"), filename=rel)
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, float):

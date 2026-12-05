@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from yubiprice.instruments import BondTermSheet
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import compute_risk
-from yubiprice.yield_solver import yield_from_price
+from mulya.instruments import BondTermSheet
+from mulya.reference.engine import price_bond
+from mulya.risk import compute_risk
+from mulya.yield_solver import yield_from_price
 
 pytestmark = pytest.mark.container
 

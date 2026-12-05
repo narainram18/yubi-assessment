@@ -11,10 +11,10 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from yubiprice.daycount import year_fraction
-from yubiprice.instruments import BondTermSheet
-from yubiprice.reference.engine import price_bond
-from yubiprice.schedule import add_months, find_settlement_period, generate_schedule
+from mulya.daycount import year_fraction
+from mulya.instruments import BondTermSheet
+from mulya.reference.engine import price_bond
+from mulya.schedule import add_months, find_settlement_period, generate_schedule
 
 
 def _load_bond_cases(repo_root: Path) -> list[dict[str, object]]:

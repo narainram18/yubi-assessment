@@ -8,13 +8,13 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from yubiprice.elasticity import (
+from mulya.elasticity import (
     analyze_order_book,
     fit_linear_demand,
     point_elasticity,
     price_to_clear,
 )
-from yubiprice.marketdata import generate_synthetic_order_book
+from mulya.marketdata import generate_synthetic_order_book
 
 
 @given(

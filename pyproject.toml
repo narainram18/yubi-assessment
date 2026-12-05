@@ -3,7 +3,7 @@ requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "yubiprice"
+name = "mulya"
 version = "0.1.0"
 description = "Deterministic, high-precision bond pricing engine for the Yubi Engineering Challenge (Problem 1)"
 readme = "README.md"
@@ -58,7 +58,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 strict = true
 mypy_path = "src"
-packages = ["yubiprice"]
+packages = ["mulya"]
 
 [[tool.mypy.overrides]]
 module = ["yaml"]

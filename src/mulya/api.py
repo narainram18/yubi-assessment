@@ -3,7 +3,7 @@
 Security & deployment notes:
 - Local unauthenticated demonstration service intended to bind ``127.0.0.1`` by default.
 - Enforces bounded batch size (``MAX_BATCH_SIZE``) and payload bytes (``MAX_REQUEST_BYTES``).
-- Maps all typed ``YubiPriceError`` domain exceptions to structured HTTP 422 JSON payloads,
+- Maps all typed ``MulyaError`` domain exceptions to structured HTTP 422 JSON payloads,
   masks unexpected exceptions behind a generic HTTP 500 response, and rejects/forbids
   ``NaN`` or ``inf`` anywhere in requests or serialized responses (Invariant I15).
 - Uses thread-safe schedule caching (protected by ``RLock`` inside ``batch._ScheduleCache``).
@@ -24,21 +24,21 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from yubiprice.batch import price_batch
-from yubiprice.config import load_registry
-from yubiprice.curve import (
+from mulya.batch import price_batch
+from mulya.config import load_registry
+from mulya.curve import (
     InterpolationMethod,
     ZeroCurve,
     price_from_curve,
     z_spread_from_price,
 )
-from yubiprice.elasticity import OrderBookPoint, analyze_order_book
-from yubiprice.errors import InvalidCurve, InvalidPriceOrYield, InvalidTermSheet, YubiPriceError
-from yubiprice.instruments import BondTermSheet, DiscountingMethod
-from yubiprice.optionality import yield_to_worst
-from yubiprice.reference.engine import decimal_power, price_bond
-from yubiprice.risk import compute_risk
-from yubiprice.yield_solver import PriceType, yield_from_price
+from mulya.elasticity import OrderBookPoint, analyze_order_book
+from mulya.errors import InvalidCurve, InvalidPriceOrYield, InvalidTermSheet, MulyaError
+from mulya.instruments import BondTermSheet, DiscountingMethod
+from mulya.optionality import yield_to_worst
+from mulya.reference.engine import decimal_power, price_bond
+from mulya.risk import compute_risk
+from mulya.yield_solver import PriceType, yield_from_price
 
 MAX_BATCH_SIZE = 5_000
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
@@ -190,7 +190,7 @@ class YieldToWorstRequest(BaseModel):
 
 
 app = FastAPI(
-    title="yubiprice API",
+    title="Mulya API",
     version="0.1.0",
     description="Local unauthenticated demonstration API for deterministic bond valuation.",
     default_response_class=_SafeJSONResponse,
@@ -218,8 +218,8 @@ async def _limit_request_size_and_nan(request: Request, call_next: Any) -> Respo
     return await call_next(request)  # type: ignore[no-any-return]
 
 
-@app.exception_handler(YubiPriceError)
-async def _handle_domain_error(_request: Request, exc: YubiPriceError) -> Response:
+@app.exception_handler(MulyaError)
+async def _handle_domain_error(_request: Request, exc: MulyaError) -> Response:
     return _safe_json(
         {
             "error_type": type(exc).__name__,
@@ -288,6 +288,7 @@ def health() -> Response:
     reg = load_registry()
     return _safe_json(
         {
+            "service": "Mulya",
             "status": "ok",
             "version": "0.1.0",
             "service_mode": "local_unauthenticated_demo",
@@ -327,7 +328,7 @@ def post_price(req: PriceRequest) -> Response:
     quote = price_bond(bond, req.settlement_date, yld, discounting=req.discounting, registry=reg)
 
     # Also compute Decimal present value per cash flow for clean table display
-    from yubiprice.reference.engine import build_pricing_terms
+    from mulya.reference.engine import build_pricing_terms
 
     terms = build_pricing_terms(
         bond, req.settlement_date, discounting=req.discounting, registry=reg
@@ -698,7 +699,7 @@ def post_ytw(req: YieldToWorstRequest) -> Response:
 
 def main() -> None:
     """Run local development uvicorn bound strictly to ``127.0.0.1``."""
-    uvicorn.run("yubiprice.api:app", host="127.0.0.1", port=8000, log_level="info")
+    uvicorn.run("mulya.api:app", host="127.0.0.1", port=8000, log_level="info")
 
 
 if __name__ == "__main__":

@@ -7,8 +7,8 @@ else
 endif
 
 run:
-	docker build -t yubiprice:latest .
-	docker run --rm yubiprice:latest
+	docker build -t mulya:latest .
+	docker run --rm mulya:latest
 
 test:
 	$(PY) -m pytest -m "not slow"
@@ -27,11 +27,11 @@ wordcount:
 	$(PY) -c "from pathlib import Path; w = len(Path('SUBMISSION.md').read_text(encoding='utf-8').split()); print(f'SUBMISSION.md word count: {w}/780'); raise SystemExit(1 if w > 780 else 0)"
 
 serve:
-	docker build -t yubiprice:latest .
-	docker run --rm -p 127.0.0.1:8000:8000 yubiprice:latest uvicorn yubiprice.api:app --host 0.0.0.0 --port 8000
+	docker build -t mulya:latest .
+	docker run --rm -p 127.0.0.1:8000:8000 mulya:latest uvicorn mulya.api:app --host 0.0.0.0 --port 8000
 
 serve-local:
-	$(PY) -m uvicorn --app-dir src yubiprice.api:app --host 127.0.0.1 --port 8000
+	$(PY) -m uvicorn --app-dir src mulya.api:app --host 127.0.0.1 --port 8000
 
 cli:
-	$(PY) -c "import sys; sys.path.insert(0, 'src'); from yubiprice.cli import main; raise SystemExit(main(sys.argv[1:]))" $(ARGS)
+	$(PY) -c "import sys; sys.path.insert(0, 'src'); from mulya.cli import main; raise SystemExit(main(sys.argv[1:]))" $(ARGS)

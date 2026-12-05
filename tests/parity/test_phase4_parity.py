@@ -8,13 +8,13 @@ from decimal import Decimal
 import numpy as np
 import pytest
 
-from yubiprice.batch import price_batch, yield_batch
-from yubiprice.errors import NonConvergence
-from yubiprice.instruments import BondTermSheet
-from yubiprice.marketdata import generate_synthetic_bonds
-from yubiprice.reference.engine import DiscountingMethod, price_bond
-from yubiprice.risk import compute_risk
-from yubiprice.yield_solver import yield_from_price
+from mulya.batch import price_batch, yield_batch
+from mulya.errors import NonConvergence
+from mulya.instruments import BondTermSheet
+from mulya.marketdata import generate_synthetic_bonds
+from mulya.reference.engine import DiscountingMethod, price_bond
+from mulya.risk import compute_risk
+from mulya.yield_solver import yield_from_price
 
 
 def _check_parity_batch(

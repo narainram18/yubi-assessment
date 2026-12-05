@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from yubiprice.elasticity import (
+from mulya.elasticity import (
     ElasticityReport,
     OrderBookPoint,
     analyze_order_book,
@@ -23,11 +23,11 @@ from yubiprice.elasticity import (
     price_to_clear,
     yield_equivalent,
 )
-from yubiprice.errors import InsufficientMarketData, InvalidPriceOrYield
-from yubiprice.instruments import BondTermSheet
-from yubiprice.marketdata import generate_loglog_order_book, generate_synthetic_order_book
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import compute_risk
+from mulya.errors import InsufficientMarketData, InvalidPriceOrYield
+from mulya.instruments import BondTermSheet
+from mulya.marketdata import generate_loglog_order_book, generate_synthetic_order_book
+from mulya.reference.engine import price_bond
+from mulya.risk import compute_risk
 
 
 def _sample_issue_bond() -> BondTermSheet:
@@ -242,11 +242,11 @@ def test_degenerate_and_infeasible_inputs_raise_typed_errors() -> None:
 
 
 def test_elasticity_cli_demo_exits_cleanly(repo_root: Path) -> None:
-    """Running python -m yubiprice.elasticity --demo emits finite summary and exits 0."""
+    """Running python -m mulya.elasticity --demo emits finite summary and exits 0."""
     env = dict(os.environ)
     env["PYTHONPATH"] = str(repo_root / "src")
     proc = subprocess.run(
-        [sys.executable, "-m", "yubiprice.elasticity", "--demo"],
+        [sys.executable, "-m", "mulya.elasticity", "--demo"],
         cwd=str(repo_root),
         env=env,
         capture_output=True,

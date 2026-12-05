@@ -1,4 +1,4 @@
-# yubiprice — High-Precision Bond Pricing Engine
+# Mulya — High-Precision Bond Pricing Engine
 
 > Yubi Engineering Campus Challenge | Problem 1: High-Precision Bond Pricing Engine
 
@@ -11,10 +11,10 @@ make run
 Equivalent command without `make`:
 
 ```bash
-docker build -t yubiprice . && docker run --rm yubiprice
+docker build -t mulya . && docker run --rm mulya
 ```
 
-Runs `docker build` (non-root container `appuser`, hash-pinned dependencies, zero runtime network access required via `docker run --rm --network none yubiprice`) and executes the curated fast container subset (`pytest -m "container and not oracle_live and not slow"`, `42` tests covering core invariants `I1`–`I11`, `I13`–`I15`, QuantLib/Excel oracle parity, determinism, and elasticity), sample portfolio pricing demo (`python -m yubiprice.cli demo`), reduced benchmark (`benchmarks/run_bench.py --quick`), and elasticity demo (`python -m yubiprice.elasticity --demo`) end-to-end well under 3 minutes.
+Runs `docker build` (non-root container `mulya`, hash-pinned dependencies, zero runtime network access required via `docker run --rm --network none mulya`) and executes the curated fast container subset (`pytest -m "container and not oracle_live and not slow"`, `42` tests covering core invariants `I1`–`I11`, `I13`–`I15`, QuantLib/Excel oracle parity, determinism, and elasticity), sample portfolio pricing demo (`python -m mulya.cli demo`), reduced benchmark (`benchmarks/run_bench.py --quick`), and elasticity demo (`python -m mulya.elasticity --demo`) end-to-end well under 3 minutes.
 
 To run the full local suite (`pytest -m "not slow"`: `127` tests locally with QuantLib, `120 passed + 7 oracle_live skipped` in CI/clean Python without QuantLib) or every test including the `100k` parity stress test (`128` total):
 
@@ -63,7 +63,7 @@ make test
 
 ## CLI, FastAPI Service, and Offline UI
 
-### CLI Examples (`python -m yubiprice.cli` / `make cli`)
+### CLI Examples (`python -m mulya.cli` / `make cli`)
 
 ```bash
 make cli ARGS="demo"
@@ -93,25 +93,25 @@ make serve-local
 ![Primary-Issue Demand Elasticity SVG](docs/screenshots/ui_elasticity.png)
 ![Dark Mode and Error Isolation](docs/screenshots/ui_dark_error.png)
 
-## Primary-Issue Elasticity Module (`yubiprice.elasticity`)
+## Primary-Issue Elasticity Module (`mulya.elasticity`)
 
 - Models primary-issue demand as linear $Q(P) = a - bP$ ($a > 0, b > 0$) with local point elasticity $e(P) = -bP/(a - bP)$, proceeds-maximizing price $P^* = a/(2b)$ where $e(P^*) = -1$, target clearing price $P_{\text{clear}} = (a - Q_{\text{target}})/b$, exact & duration-approximated (`dP/dy ≈ -D_mod * P_dirty`) yield equivalents, and deterministic seeded bootstrap 95% CIs.
 - Includes a secondary local log-log (`ln Q = alpha + eps * ln P`) constant-elasticity estimator strictly for local sensitivity diagnostics (not revenue maximization, as constant-elasticity curves have no interior optimum).
 - **Assumptions & limits:** sample order books are **synthetic**; linear demand is a local approximation bounded strictly by $Q(P) > 0$ ($P < a/b$) and cannot capture sudden institutional cliff demand or regime breaks outside the observed quote range.
-- Run demo directly: `python -m yubiprice.elasticity --demo` (also executed automatically inside `make run`).
+- Run demo directly: `python -m mulya.elasticity --demo` (also executed automatically inside `make run`).
 
 ## Curve Spreads & Embedded Optionality (Decimal Reference Engine)
 
-- **Zero Curve & Z-Spread (`yubiprice.curve`):**
+- **Zero Curve & Z-Spread (`mulya.curve`):**
   - Benchmark zero curves ([data/sample/curve.json](data/sample/curve.json) is **SYNTHETIC** sample data) define **continuously compounded** zero rates $r(t)$ on `ACT/365F` year fractions $t$ measured from settlement, with selectable interpolation (`linear_zero` on $r(t)$ or `log_linear_df` on $\ln DF(t) = -r(t) t$). Short-end tenors $0 \le t \le t_0$ hold $r_0$ flat; tenors $t > t_{\max}$ raise `InvalidCurve` unless `allow_flat_extrapolation=True` is explicitly set.
   - Bond present value with continuous Z-spread $s$ is $P_{\text{dirty}}(s) = \sum_k CF_k \, DF(t_k) \, e^{-s t_k}$, inverted cleanly by bracketed pure-`Decimal` Brent + Newton polishing (`z_spread_from_price`). Notice continuous curve/spread compounding differs intentionally from `price_bond`'s periodic YTM ($y = f(e^{(r+s)/f}-1)$ on flat continuous rate $r+s$ under `ACT/365F` + `yearfrac_compounded`).
-- **Callable / Putable Bonds & YTW (`yubiprice.optionality`):**
+- **Callable / Putable Bonds & YTW (`mulya.optionality`):**
   - `BondTermSheet` accepts optional strictly ordered `call_schedule` and `put_schedule` (`issue_date < date < maturity_date`, positive clean redemption prices).
   - Each future exercise date ($T_e > s$; expired dates $\le s$ are skipped) evaluates truncated cash flows ending at $T_e$ with redemption price (plus short-stub coupon interest if $T_e$ falls mid-period). Issuer calls cap upside so holder Yield-to-Worst satisfies $\text{YTW} = \min(\text{YTM}, \{\text{YTC}_i\}) \le \text{YTM}$, while holder puts are reported per put date and summarized via $\max(\text{YTM}, \{\text{YTP}_j\})$ (`optimal_put_yield`). Reference engine only (`fast`/batch remains unextended for embedded options).
 
 ## Changing Conventions Live
 
-All market conventions and calendars live in data ([config/conventions.yaml](config/conventions.yaml) and [config/calendars/in_holidays.csv](config/calendars/in_holidays.csv)) and reload automatically on file modification (or point `YUBIPRICE_CONFIG=/path/to/custom.yaml` to test without editing repo files):
+All market conventions and calendars live in data ([config/conventions.yaml](config/conventions.yaml) and [config/calendars/in_holidays.csv](config/calendars/in_holidays.csv)) and reload automatically on file modification (or point `MULYA_CONFIG=/path/to/custom.yaml` to test without editing repo files):
 
 | Live Change Drill | Where to Edit (`config/conventions.yaml` or JSON/CSV) | Exact Key / Line | Verified By |
 | :--- | :--- | :--- | :--- |

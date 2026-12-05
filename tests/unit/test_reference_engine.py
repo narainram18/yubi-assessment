@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from yubiprice.cashflows import CashFlow, generate_cashflows
-from yubiprice.config import load_registry
-from yubiprice.errors import InvalidPriceOrYield
-from yubiprice.instruments import BondTermSheet, PrincipalPayment, validate_term_sheet
-from yubiprice.reference.engine import PriceQuote, price_bond
+from mulya.cashflows import CashFlow, generate_cashflows
+from mulya.config import load_registry
+from mulya.errors import InvalidPriceOrYield
+from mulya.instruments import BondTermSheet, PrincipalPayment, validate_term_sheet
+from mulya.reference.engine import PriceQuote, price_bond
 
 
 @pytest.mark.container
@@ -131,9 +131,9 @@ def test_reference_path_forbids_floats_at_runtime_and_ast(repo_root: Path) -> No
 
     # Static AST audit across reference engine, cashflows, and daycount modules
     for rel in (
-        "src/yubiprice/reference/engine.py",
-        "src/yubiprice/cashflows.py",
-        "src/yubiprice/daycount.py",
+        "src/mulya/reference/engine.py",
+        "src/mulya/cashflows.py",
+        "src/mulya/daycount.py",
     ):
         tree = ast.parse((repo_root / rel).read_text(encoding="utf-8"), filename=rel)
         for node in ast.walk(tree):

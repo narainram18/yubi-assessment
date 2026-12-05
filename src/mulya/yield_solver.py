@@ -19,10 +19,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import InvalidPriceOrYield, NonConvergence
-from yubiprice.instruments import BondTermSheet, DiscountingMethod
-from yubiprice.reference.engine import (
+from mulya.config import ConventionRegistry, load_registry
+from mulya.errors import InvalidPriceOrYield, NonConvergence
+from mulya.instruments import BondTermSheet, DiscountingMethod
+from mulya.reference.engine import (
     PricingTerms,
     build_pricing_terms,
     evaluate_dirty_price_and_derivative,

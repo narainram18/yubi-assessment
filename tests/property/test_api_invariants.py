@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from yubiprice.api import app
+from mulya.api import app
 
 _client = TestClient(app)
 

@@ -9,9 +9,9 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from yubiprice.api import app
-from yubiprice.batch import clear_schedule_cache
-from yubiprice.marketdata import generate_synthetic_bonds
+from mulya.api import app
+from mulya.batch import clear_schedule_cache
+from mulya.marketdata import generate_synthetic_bonds
 
 
 def test_api_concurrent_requests_match_sequential_identically(repo_root: Path) -> None:

@@ -1,15 +1,15 @@
-"""Thin CLI wrapper over the yubiprice pricing, risk, batch, and elasticity engines.
+"""Thin CLI wrapper over the mulya pricing, risk, batch, and elasticity engines.
 
 Usage:
-    python -m yubiprice.cli price --bond <path.json> --settlement YYYY-MM-DD --yield 0.0725
-    python -m yubiprice.cli yield --bond <path.json> --settlement YYYY-MM-DD --price 99.5
-    python -m yubiprice.cli risk --bond <path.json> --settlement YYYY-MM-DD --yield 0.0725
-    python -m yubiprice.cli curve-price --bond <path.json> --curve <curve.json> \
+    python -m mulya.cli price --bond <path.json> --settlement YYYY-MM-DD --yield 0.0725
+    python -m mulya.cli yield --bond <path.json> --settlement YYYY-MM-DD --price 99.5
+    python -m mulya.cli risk --bond <path.json> --settlement YYYY-MM-DD --yield 0.0725
+    python -m mulya.cli curve-price --bond <path.json> --curve <curve.json> \
         --settlement YYYY-MM-DD [--spread 0.005 | --price 99.5]
-    python -m yubiprice.cli ytw --bond <path.json> --settlement YYYY-MM-DD --price 102.5
-    python -m yubiprice.cli batch --input <portfolio.json|csv> [--output out.json]
-    python -m yubiprice.cli elasticity [--demo] [--input order_book.json]
-    python -m yubiprice.cli demo
+    python -m mulya.cli ytw --bond <path.json> --settlement YYYY-MM-DD --price 102.5
+    python -m mulya.cli batch --input <portfolio.json|csv> [--output out.json]
+    python -m mulya.cli elasticity [--demo] [--input order_book.json]
+    python -m mulya.cli demo
 """
 
 from __future__ import annotations
@@ -24,22 +24,22 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from yubiprice.batch import price_batch
-from yubiprice.config import load_registry
-from yubiprice.curve import (
+from mulya.batch import price_batch
+from mulya.config import load_registry
+from mulya.curve import (
     InterpolationMethod,
     load_curve,
     price_from_curve,
     z_spread_from_price,
 )
-from yubiprice.elasticity import OrderBookPoint, analyze_order_book
-from yubiprice.elasticity import main as elasticity_cli_main
-from yubiprice.errors import InvalidPriceOrYield, InvalidTermSheet, YubiPriceError
-from yubiprice.instruments import BondTermSheet, DiscountingMethod
-from yubiprice.optionality import yield_to_worst
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import compute_risk
-from yubiprice.yield_solver import PriceType, yield_from_price
+from mulya.elasticity import OrderBookPoint, analyze_order_book
+from mulya.elasticity import main as elasticity_cli_main
+from mulya.errors import InvalidPriceOrYield, InvalidTermSheet, MulyaError
+from mulya.instruments import BondTermSheet, DiscountingMethod
+from mulya.optionality import yield_to_worst
+from mulya.reference.engine import price_bond
+from mulya.risk import compute_risk
+from mulya.yield_solver import PriceType, yield_from_price
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -428,7 +428,7 @@ def _cmd_demo(_args: argparse.Namespace) -> int:
     port_path = _REPO_ROOT / "data" / "sample" / "sample_portfolio.json"
     raw = json.loads(port_path.read_text(encoding="utf-8"))
     items = raw["items"]
-    print("=== yubiprice Sample Portfolio Pricing & Risk Demo ===")
+    print("=== Mulya Sample Portfolio Pricing & Risk Demo ===")
     print(f"Conventions: {len(reg.day_counts)} day-counts, {len(reg.calendars)} calendars")
     print(
         f"{'Bond ID':<18} {'Type':<13} {'Day Count':<13} {'Clean':>10} {'Dirty':>10} "
@@ -463,8 +463,8 @@ def _cmd_demo(_args: argparse.Namespace) -> int:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="python -m yubiprice.cli",
-        description="CLI interface to yubiprice reference, batch, and elasticity engines.",
+        prog="python -m mulya.cli",
+        description="CLI interface to mulya reference, batch, and elasticity engines.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -561,7 +561,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_demo(args)
         parser.print_help()
         return 2
-    except YubiPriceError as exc:
+    except MulyaError as exc:
         print(
             json.dumps(exc.to_dict(), allow_nan=False),
             file=sys.stderr,

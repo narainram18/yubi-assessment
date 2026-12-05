@@ -13,9 +13,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from yubiprice.calendar import BusinessCalendar, load_calendar
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import (
+from mulya.calendar import BusinessCalendar, load_calendar
+from mulya.config import ConventionRegistry, load_registry
+from mulya.errors import (
     InvalidSchedule,
     InvalidTermSheet,
     SettlementAfterMaturity,

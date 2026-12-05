@@ -10,16 +10,16 @@ from decimal import Decimal
 import numpy as np
 import pytest
 
-from yubiprice.batch import clear_schedule_cache, price_batch
-from yubiprice.cashflows import generate_cashflows
-from yubiprice.config import load_registry
-from yubiprice.daycount import accrued_interest, year_fraction
-from yubiprice.instruments import BondTermSheet
-from yubiprice.marketdata import generate_synthetic_bonds
-from yubiprice.reference.engine import build_pricing_terms, price_bond
-from yubiprice.risk import bump_dv01, compute_risk
-from yubiprice.schedule import add_months, find_settlement_period, generate_schedule
-from yubiprice.yield_solver import yield_from_price
+from mulya.batch import clear_schedule_cache, price_batch
+from mulya.cashflows import generate_cashflows
+from mulya.config import load_registry
+from mulya.daycount import accrued_interest, year_fraction
+from mulya.instruments import BondTermSheet
+from mulya.marketdata import generate_synthetic_bonds
+from mulya.reference.engine import build_pricing_terms, price_bond
+from mulya.risk import bump_dv01, compute_risk
+from mulya.schedule import add_months, find_settlement_period, generate_schedule
+from mulya.yield_solver import yield_from_price
 
 FRESH_SEEDS = (20261209, 31415926, 27182818, 42424242, 98765432)
 

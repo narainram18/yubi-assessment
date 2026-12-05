@@ -23,12 +23,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from yubiprice.batch import clear_schedule_cache, price_batch
-from yubiprice.calendar import load_calendar
-from yubiprice.cashflows import generate_cashflows
-from yubiprice.config import load_registry
-from yubiprice.instruments import BondTermSheet
-from yubiprice.reference.engine import price_bond
+from mulya.batch import clear_schedule_cache, price_batch
+from mulya.calendar import load_calendar
+from mulya.cashflows import generate_cashflows
+from mulya.config import load_registry
+from mulya.instruments import BondTermSheet
+from mulya.reference.engine import price_bond
 
 
 def _copy_config_tree(repo_root: Path, tmp_path: Path) -> tuple[Path, Path]:
@@ -176,17 +176,17 @@ def test_drill_d_discounting_mode_street_vs_yearfrac_without_code_edit(
     assert abs(b_yf.clean_price[0] - float(q_yf.clean_price)) < 1e-12
     assert abs(b_sp.clean_price[0] - float(q_sp.clean_price)) < 1e-12
 
-    # Also verify CLI honors YUBIPRICE_CONFIG without touching committed config
+    # Also verify CLI honors MULYA_CONFIG without touching committed config
     bond_file = tmp_path / "bond.json"
     bond_file.write_text(bond.model_dump_json(), encoding="utf-8")
     env = dict(os.environ)
     env["PYTHONPATH"] = str(repo_root / "src")
-    env["YUBIPRICE_CONFIG"] = str(yaml_path)
+    env["MULYA_CONFIG"] = str(yaml_path)
     proc = subprocess.run(
         [
             sys.executable,
             "-m",
-            "yubiprice.cli",
+            "mulya.cli",
             "price",
             "--bond",
             str(bond_file),
@@ -205,7 +205,7 @@ def test_drill_d_discounting_mode_street_vs_yearfrac_without_code_edit(
     cli_out = json.loads(proc.stdout)
     assert cli_out["discounting"] == "yearfrac_compounded"
     assert cli_out["clean_price"] == str(q_yf.clean_price)
-    monkeypatch.delenv("YUBIPRICE_CONFIG", raising=False)
+    monkeypatch.delenv("MULYA_CONFIG", raising=False)
 
 
 def test_drill_e_adding_new_holiday_to_calendar_csv(
@@ -214,7 +214,7 @@ def test_drill_e_adding_new_holiday_to_calendar_csv(
     """Drill (e): Appending a holiday to CSV updates schedule/batch even when cache=True."""
     yaml_path, csv_path = _copy_config_tree(repo_root, tmp_path)
     clear_schedule_cache()
-    monkeypatch.setenv("YUBIPRICE_CONFIG", str(yaml_path))
+    monkeypatch.setenv("MULYA_CONFIG", str(yaml_path))
 
     # 2026-07-15 is a Wednesday (not initially a holiday)
     target_date = dt.date(2026, 7, 15)
@@ -239,7 +239,7 @@ def test_drill_e_adding_new_holiday_to_calendar_csv(
     )
 
     # Append new holiday directly to CSV without editing conventions.yaml or Python code
-    from yubiprice.batch import get_schedule_cache_stats
+    from mulya.batch import get_schedule_cache_stats
 
     b_cache_test = BondTermSheet(**{**bond.model_dump(), "discounting": "yearfrac_compounded"})
     res_1 = price_batch(

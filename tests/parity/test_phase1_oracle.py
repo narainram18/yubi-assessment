@@ -10,9 +10,9 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from yubiprice.calendar import load_calendar
-from yubiprice.daycount import year_fraction
-from yubiprice.schedule import generate_schedule
+from mulya.calendar import load_calendar
+from mulya.daycount import year_fraction
+from mulya.schedule import generate_schedule
 
 
 def _load_oracle(repo_root: Path) -> dict[str, object]:

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from yubiprice.errors import (
+from mulya.errors import (
     InvalidPriceOrYield,
     InvalidSchedule,
     InvalidTermSheet,
@@ -16,8 +16,8 @@ from yubiprice.errors import (
     UnknownCalendar,
     UnknownConvention,
 )
-from yubiprice.instruments import BondTermSheet, PrincipalPayment, validate_term_sheet
-from yubiprice.reference.engine import price_bond
+from mulya.instruments import BondTermSheet, PrincipalPayment, validate_term_sheet
+from mulya.reference.engine import price_bond
 
 
 def _sample_bullet(**overrides: object) -> BondTermSheet:
@@ -47,7 +47,7 @@ def test_settlement_before_issue_and_after_maturity_raise_typed_errors() -> None
 
 
 def test_malformed_and_contradictory_term_sheets_raise_typed_errors() -> None:
-    """Invalid term sheets always raise typed YubiPriceError subclasses (never leaks NaN)."""
+    """Invalid term sheets always raise typed MulyaError subclasses (never leaks NaN)."""
     with pytest.raises(InvalidTermSheet):
         validate_term_sheet({"bond_id": "MISSING_FIELDS"})
     with pytest.raises(InvalidTermSheet):

@@ -7,11 +7,11 @@ from decimal import Decimal
 
 import pytest
 
-from yubiprice.errors import InvalidPriceOrYield, NonConvergence
-from yubiprice.instruments import BondTermSheet
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import compute_risk
-from yubiprice.yield_solver import yield_from_price
+from mulya.errors import InvalidPriceOrYield, NonConvergence
+from mulya.instruments import BondTermSheet
+from mulya.reference.engine import price_bond
+from mulya.risk import compute_risk
+from mulya.yield_solver import yield_from_price
 
 
 def _test_bond(freq: int = 2) -> BondTermSheet:

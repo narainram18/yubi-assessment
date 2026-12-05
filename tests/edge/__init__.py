@@ -1,1 +1,1 @@
-"""Adversarial and edge-case tests for yubiprice."""
+"""Adversarial and edge-case tests for mulya."""

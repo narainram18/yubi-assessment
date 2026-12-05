@@ -1,1 +1,1 @@
-"""Reproducible benchmark suite for yubiprice (Phase 8)."""
+"""Reproducible benchmark suite for mulya (Phase 8)."""

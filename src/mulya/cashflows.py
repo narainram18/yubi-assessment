@@ -13,12 +13,12 @@ import datetime as dt
 from dataclasses import dataclass
 from decimal import Decimal
 
-from yubiprice.calendar import load_calendar
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.daycount import year_fraction
-from yubiprice.errors import InvalidSchedule
-from yubiprice.instruments import BondTermSheet, validate_amortization_against_schedule
-from yubiprice.schedule import generate_schedule
+from mulya.calendar import load_calendar
+from mulya.config import ConventionRegistry, load_registry
+from mulya.daycount import year_fraction
+from mulya.errors import InvalidSchedule
+from mulya.instruments import BondTermSheet, validate_amortization_against_schedule
+from mulya.schedule import generate_schedule
 
 
 @dataclass(frozen=True)

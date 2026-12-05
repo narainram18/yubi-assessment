@@ -33,12 +33,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.daycount import year_fraction
-from yubiprice.errors import InvalidCurve, InvalidPriceOrYield, NonConvergence
-from yubiprice.instruments import BondTermSheet, _coerce_decimal
-from yubiprice.reference.engine import _quantize_price, build_pricing_terms
-from yubiprice.yield_solver import PriceType, solve_brent_newton_decimal
+from mulya.config import ConventionRegistry, load_registry
+from mulya.daycount import year_fraction
+from mulya.errors import InvalidCurve, InvalidPriceOrYield, NonConvergence
+from mulya.instruments import BondTermSheet, _coerce_decimal
+from mulya.reference.engine import _quantize_price, build_pricing_terms
+from mulya.yield_solver import PriceType, solve_brent_newton_decimal
 
 InterpolationMethod = Literal["linear_zero", "log_linear_df"]
 _EXP_ARG_CAP = Decimal("500")

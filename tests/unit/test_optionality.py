@@ -15,11 +15,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from yubiprice.api import app
-from yubiprice.curve import load_curve, price_from_curve, z_spread_from_price
-from yubiprice.errors import InvalidPriceOrYield, InvalidSchedule, NonConvergence
-from yubiprice.instruments import BondTermSheet, OptionScheduleItem
-from yubiprice.optionality import price_to_exercise_date, yield_to_worst
+from mulya.api import app
+from mulya.curve import load_curve, price_from_curve, z_spread_from_price
+from mulya.errors import InvalidPriceOrYield, InvalidSchedule, NonConvergence
+from mulya.instruments import BondTermSheet, OptionScheduleItem
+from mulya.optionality import price_to_exercise_date, yield_to_worst
 
 
 def _callable_bond(*, discounting: str = "street_periodic") -> BondTermSheet:
@@ -195,7 +195,7 @@ def test_cli_and_api_curve_price_and_ytw_contracts(repo_root: Path) -> None:
 
     def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [sys.executable, "-m", "yubiprice.cli", *args],
+            [sys.executable, "-m", "mulya.cli", *args],
             cwd=str(repo_root),
             env=env,
             capture_output=True,
@@ -321,7 +321,7 @@ def test_optionality_module_forbids_floats_at_runtime_and_ast(repo_root: Path) -
     with pytest.raises(InvalidPriceOrYield):
         yield_to_worst(bond, dt.date(2025, 4, 10), 100.0)  # type: ignore[arg-type]
 
-    rel = "src/yubiprice/optionality.py"
+    rel = "src/mulya/optionality.py"
     tree = ast.parse((repo_root / rel).read_text(encoding="utf-8"), filename=rel)
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, float):

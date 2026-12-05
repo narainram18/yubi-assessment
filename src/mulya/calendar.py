@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import UnknownCalendar
+from mulya.config import ConventionRegistry, load_registry
+from mulya.errors import UnknownCalendar
 
 
 @dataclass(frozen=True)

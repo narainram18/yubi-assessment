@@ -7,21 +7,21 @@ from pathlib import Path
 import pytest
 import yaml
 
-from yubiprice import (
+from mulya import (
     InsufficientMarketData,
     InvalidCurve,
     InvalidPriceOrYield,
     InvalidSchedule,
     InvalidTermSheet,
+    MulyaError,
     NonConvergence,
     SettlementAfterMaturity,
     SettlementBeforeIssue,
     UnknownCalendar,
     UnknownConvention,
-    YubiPriceError,
     __version__,
 )
-from yubiprice.config import load_registry
+from mulya.config import load_registry
 
 pytestmark = pytest.mark.container
 
@@ -34,7 +34,7 @@ def test_package_version_and_registry_smoke() -> None:
 
 
 def test_typed_exception_hierarchy_and_diagnostics() -> None:
-    """Typed errors inherit from YubiPriceError and preserve structured diagnostics."""
+    """Typed errors inherit from MulyaError and preserve structured diagnostics."""
     err_classes = [
         InvalidTermSheet,
         SettlementAfterMaturity,
@@ -48,7 +48,7 @@ def test_typed_exception_hierarchy_and_diagnostics() -> None:
         InsufficientMarketData,
     ]
     for cls in err_classes:
-        assert issubclass(cls, YubiPriceError)
+        assert issubclass(cls, MulyaError)
 
     nc = NonConvergence(
         "Solver failed to bracket root",

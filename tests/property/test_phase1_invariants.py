@@ -10,10 +10,10 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from yubiprice.calendar import load_calendar
-from yubiprice.config import load_registry
-from yubiprice.daycount import accrued_interest, year_fraction
-from yubiprice.schedule import find_settlement_period, generate_schedule
+from mulya.calendar import load_calendar
+from mulya.config import load_registry
+from mulya.daycount import accrued_interest, year_fraction
+from mulya.schedule import find_settlement_period, generate_schedule
 
 ALL_DAY_COUNTS = (
     "30/360 US",

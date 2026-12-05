@@ -27,24 +27,24 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
-from yubiprice.cashflows import CashFlow, generate_cashflows
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.daycount import accrued_interest, year_fraction
-from yubiprice.errors import (
+from mulya.cashflows import CashFlow, generate_cashflows
+from mulya.config import ConventionRegistry, load_registry
+from mulya.daycount import accrued_interest, year_fraction
+from mulya.errors import (
     InvalidPriceOrYield,
     InvalidSchedule,
     SettlementAfterMaturity,
     SettlementBeforeIssue,
 )
-from yubiprice.instruments import BondTermSheet, DiscountingMethod
-from yubiprice.reference.engine import (
+from mulya.instruments import BondTermSheet, DiscountingMethod
+from mulya.reference.engine import (
     PriceQuote,
     PricingTerms,
     _quantize_price,
     evaluate_dirty_price_and_derivative,
     price_bond,
 )
-from yubiprice.yield_solver import PriceType, yield_from_price, yield_from_pricing_terms
+from mulya.yield_solver import PriceType, yield_from_price, yield_from_pricing_terms
 
 ExerciseType = Literal["call", "put", "maturity"]
 

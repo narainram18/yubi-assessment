@@ -1,1 +1,1 @@
-"""Reference vs fast vs QuantLib/Excel parity tests for yubiprice."""
+"""Reference vs fast vs QuantLib/Excel parity tests for mulya."""

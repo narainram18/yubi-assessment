@@ -7,7 +7,7 @@ left-to-right column accumulation order so that:
 2. Repeated runs and shuffled row permutations produce bit-identical outputs per
    bond (no cross-row reduction or non-deterministic pairwise tree reordering).
 3. Non-finite inputs or outputs (``NaN``, ``inf``) and domain violations
-   (``1 + y/f <= 0``) raise typed ``YubiPriceError`` exceptions immediately.
+   (``1 + y/f <= 0``) raise typed ``MulyaError`` exceptions immediately.
 """
 
 from __future__ import annotations
@@ -21,22 +21,22 @@ from typing import Literal
 import numpy as np
 from numpy.typing import NDArray
 
-from yubiprice.calendar import BusinessCalendar
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.daycount import day_count_days, icma_subintervals
-from yubiprice.errors import (
+from mulya.calendar import BusinessCalendar
+from mulya.config import ConventionRegistry, load_registry
+from mulya.daycount import day_count_days, icma_subintervals
+from mulya.errors import (
     InvalidPriceOrYield,
     InvalidSchedule,
     NonConvergence,
     SettlementAfterMaturity,
     SettlementBeforeIssue,
 )
-from yubiprice.instruments import (
+from mulya.instruments import (
     BondTermSheet,
     DiscountingMethod,
     validate_amortization_against_schedule,
 )
-from yubiprice.schedule import generate_schedule
+from mulya.schedule import generate_schedule
 
 FloatArray = NDArray[np.float64]
 BoolArray = NDArray[np.bool_]

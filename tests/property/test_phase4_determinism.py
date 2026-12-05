@@ -8,9 +8,9 @@ import random
 import numpy as np
 import pytest
 
-from yubiprice.batch import price_batch
-from yubiprice.marketdata import generate_synthetic_bonds
-from yubiprice.risk import compute_risk
+from mulya.batch import price_batch
+from mulya.marketdata import generate_synthetic_bonds
+from mulya.risk import compute_risk
 
 pytestmark = pytest.mark.container
 

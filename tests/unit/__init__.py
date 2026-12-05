@@ -1,1 +1,1 @@
-"""Unit tests for yubiprice."""
+"""Unit tests for mulya."""

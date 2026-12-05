@@ -1,1 +1,1 @@
-"""Hypothesis property-based invariant tests for yubiprice."""
+"""Hypothesis property-based invariant tests for mulya."""

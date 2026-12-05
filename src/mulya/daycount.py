@@ -19,8 +19,8 @@ import datetime as dt
 import decimal
 from decimal import Decimal
 
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import InvalidPriceOrYield, InvalidSchedule
+from mulya.config import ConventionRegistry, load_registry
+from mulya.errors import InvalidPriceOrYield, InvalidSchedule
 
 
 def _is_last_day_of_february(d: dt.date) -> bool:

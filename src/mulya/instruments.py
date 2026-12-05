@@ -1,8 +1,8 @@
-"""Strict Pydantic v2 bond term-sheet models for yubiprice (Phase 2).
+"""Strict Pydantic v2 bond term-sheet models for mulya (Phase 2).
 
 Validates fixed-coupon bullet, zero-coupon, and amortizing bond structures,
 normalizes financial scalars into exact ``Decimal`` values, and raises typed
-``YubiPriceError`` exceptions on malformed or contradictory specifications.
+``MulyaError`` exceptions on malformed or contradictory specifications.
 """
 
 from __future__ import annotations
@@ -14,15 +14,15 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
-from yubiprice.calendar import BusinessCalendar
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import (
+from mulya.calendar import BusinessCalendar
+from mulya.config import ConventionRegistry, load_registry
+from mulya.errors import (
     InvalidPriceOrYield,
     InvalidSchedule,
     InvalidTermSheet,
     UnknownConvention,
 )
-from yubiprice.schedule import CouponPeriod, generate_schedule
+from mulya.schedule import CouponPeriod, generate_schedule
 
 BondType = Literal["fixed_bullet", "zero_coupon", "amortizing"]
 StubChoice = Literal["short_first", "long_first"]

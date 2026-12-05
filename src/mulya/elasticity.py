@@ -28,12 +28,12 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.errors import InsufficientMarketData, InvalidPriceOrYield
-from yubiprice.instruments import BondTermSheet, DiscountingMethod
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import compute_risk
-from yubiprice.yield_solver import PriceType, yield_from_price
+from mulya.config import ConventionRegistry, load_registry
+from mulya.errors import InsufficientMarketData, InvalidPriceOrYield
+from mulya.instruments import BondTermSheet, DiscountingMethod
+from mulya.reference.engine import price_bond
+from mulya.risk import compute_risk
+from mulya.yield_solver import PriceType, yield_from_price
 
 
 def _check_finite(val: float, name: str) -> float:
@@ -729,7 +729,7 @@ def _run_demo() -> int:
         n_bootstrap=1000,
     )
     assert rep.yield_equivalent is not None
-    print("=== yubiprice Synthetic Primary Issue Elasticity Demo ===")
+    print("=== Mulya Synthetic Primary Issue Elasticity Demo ===")
     print(
         f"Bond: {bond.bond_id} | Settle: {settle.isoformat()} | "
         f"Orders: {rep.fit.n_points} (SYNTHETIC)"
@@ -767,7 +767,7 @@ def _run_demo() -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entrypoint for ``python -m yubiprice.elasticity --demo``."""
+    """CLI entrypoint for ``python -m mulya.elasticity --demo``."""
     parser = argparse.ArgumentParser(description="Primary bond issue demand elasticity analyzer.")
     parser.add_argument(
         "--demo",

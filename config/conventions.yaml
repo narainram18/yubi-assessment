@@ -1,4 +1,4 @@
-# Registry of market conventions for yubiprice.
+# Registry of market conventions for mulya.
 # All day-count, business-day, frequency, settlement, and rounding defaults live here.
 
 version: 1

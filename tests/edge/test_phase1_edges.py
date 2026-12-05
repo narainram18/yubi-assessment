@@ -8,11 +8,11 @@ from decimal import Decimal
 
 import pytest
 
-from yubiprice.calendar import load_calendar
-from yubiprice.config import load_registry
-from yubiprice.daycount import accrued_interest, year_fraction
-from yubiprice.errors import SettlementAfterMaturity, SettlementBeforeIssue
-from yubiprice.schedule import find_settlement_period, generate_schedule
+from mulya.calendar import load_calendar
+from mulya.config import load_registry
+from mulya.daycount import accrued_interest, year_fraction
+from mulya.errors import SettlementAfterMaturity, SettlementBeforeIssue
+from mulya.schedule import find_settlement_period, generate_schedule
 
 
 def test_leap_year_2024_boundaries_act_act_isda() -> None:

@@ -623,7 +623,7 @@
       "top3_self_time": [
         {
           "function": "build_fast_terms",
-          "location": "yubiprice/fast/engine.py:147",
+          "location": "mulya/fast/engine.py:147",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 3.7853941000000004,
@@ -634,7 +634,7 @@
         },
         {
           "function": "generate_schedule",
-          "location": "yubiprice/schedule.py:143",
+          "location": "mulya/schedule.py:143",
           "ncalls": 80000,
           "prim_calls": 80000,
           "tottime_s": 3.7480728,
@@ -658,7 +658,7 @@
       "top3_cumulative": [
         {
           "function": "_get_or_build_terms",
-          "location": "yubiprice/batch.py:297",
+          "location": "mulya/batch.py:297",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 0.3023133,
@@ -669,7 +669,7 @@
         },
         {
           "function": "build_fast_terms",
-          "location": "yubiprice/fast/engine.py:147",
+          "location": "mulya/fast/engine.py:147",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 3.7853941000000004,
@@ -680,7 +680,7 @@
         },
         {
           "function": "generate_schedule",
-          "location": "yubiprice/schedule.py:143",
+          "location": "mulya/schedule.py:143",
           "ncalls": 80000,
           "prim_calls": 80000,
           "tottime_s": 3.7480728,
@@ -693,7 +693,7 @@
       "top10_self_time": [
         {
           "function": "build_fast_terms",
-          "location": "yubiprice/fast/engine.py:147",
+          "location": "mulya/fast/engine.py:147",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 3.7853941000000004,
@@ -704,7 +704,7 @@
         },
         {
           "function": "generate_schedule",
-          "location": "yubiprice/schedule.py:143",
+          "location": "mulya/schedule.py:143",
           "ncalls": 80000,
           "prim_calls": 80000,
           "tottime_s": 3.7480728,
@@ -726,7 +726,7 @@
         },
         {
           "function": "year_fraction_f64",
-          "location": "yubiprice/fast/engine.py:82",
+          "location": "mulya/fast/engine.py:82",
           "ncalls": 2966200,
           "prim_calls": 2966200,
           "tottime_s": 2.8957970000000004,
@@ -737,7 +737,7 @@
         },
         {
           "function": "add_months",
-          "location": "yubiprice/schedule.py:47",
+          "location": "mulya/schedule.py:47",
           "ncalls": 2831200,
           "prim_calls": 2831200,
           "tottime_s": 2.6420042,
@@ -770,7 +770,7 @@
         },
         {
           "function": "_generate_unadjusted_dates",
-          "location": "yubiprice/schedule.py:58",
+          "location": "mulya/schedule.py:58",
           "ncalls": 80000,
           "prim_calls": 80000,
           "tottime_s": 1.4730922000000002,
@@ -792,7 +792,7 @@
         },
         {
           "function": "adjust",
-          "location": "yubiprice/calendar.py:53",
+          "location": "mulya/calendar.py:53",
           "ncalls": 2808500,
           "prim_calls": 2808500,
           "tottime_s": 1.261924,
@@ -808,7 +808,7 @@
       "top3_self_time": [
         {
           "function": "price_fast_matrices",
-          "location": "yubiprice/fast/engine.py:431",
+          "location": "mulya/fast/engine.py:431",
           "ncalls": 2,
           "prim_calls": 2,
           "tottime_s": 0.6072969,
@@ -819,7 +819,7 @@
         },
         {
           "function": "pack_batch_matrices",
-          "location": "yubiprice/fast/engine.py:329",
+          "location": "mulya/fast/engine.py:329",
           "ncalls": 2,
           "prim_calls": 2,
           "tottime_s": 0.4103544,
@@ -830,7 +830,7 @@
         },
         {
           "function": "price_batch",
-          "location": "yubiprice/batch.py:351",
+          "location": "mulya/batch.py:351",
           "ncalls": 1,
           "prim_calls": 1,
           "tottime_s": 0.22024490000000002,
@@ -843,7 +843,7 @@
       "top3_cumulative": [
         {
           "function": "price_fast_matrices",
-          "location": "yubiprice/fast/engine.py:431",
+          "location": "mulya/fast/engine.py:431",
           "ncalls": 2,
           "prim_calls": 2,
           "tottime_s": 0.6072969,
@@ -854,7 +854,7 @@
         },
         {
           "function": "_get_or_build_terms",
-          "location": "yubiprice/batch.py:297",
+          "location": "mulya/batch.py:297",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 0.11830130000000001,
@@ -865,7 +865,7 @@
         },
         {
           "function": "pack_batch_matrices",
-          "location": "yubiprice/fast/engine.py:329",
+          "location": "mulya/fast/engine.py:329",
           "ncalls": 2,
           "prim_calls": 2,
           "tottime_s": 0.4103544,
@@ -878,7 +878,7 @@
       "top10_self_time": [
         {
           "function": "price_fast_matrices",
-          "location": "yubiprice/fast/engine.py:431",
+          "location": "mulya/fast/engine.py:431",
           "ncalls": 2,
           "prim_calls": 2,
           "tottime_s": 0.6072969,
@@ -889,7 +889,7 @@
         },
         {
           "function": "pack_batch_matrices",
-          "location": "yubiprice/fast/engine.py:329",
+          "location": "mulya/fast/engine.py:329",
           "ncalls": 2,
           "prim_calls": 2,
           "tottime_s": 0.4103544,
@@ -900,7 +900,7 @@
         },
         {
           "function": "price_batch",
-          "location": "yubiprice/batch.py:351",
+          "location": "mulya/batch.py:351",
           "ncalls": 1,
           "prim_calls": 1,
           "tottime_s": 0.22024490000000002,
@@ -911,7 +911,7 @@
         },
         {
           "function": "_resolve_scalar_f64",
-          "location": "yubiprice/batch.py:280",
+          "location": "mulya/batch.py:280",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 0.1311324,
@@ -922,7 +922,7 @@
         },
         {
           "function": "_get_or_build_terms",
-          "location": "yubiprice/batch.py:297",
+          "location": "mulya/batch.py:297",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 0.11830130000000001,
@@ -944,7 +944,7 @@
         },
         {
           "function": "term_sheet_key",
-          "location": "yubiprice/batch.py:177",
+          "location": "mulya/batch.py:177",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 0.0732911,
@@ -966,7 +966,7 @@
         },
         {
           "function": "get",
-          "location": "yubiprice/batch.py:133",
+          "location": "mulya/batch.py:133",
           "ncalls": 100000,
           "prim_calls": 100000,
           "tottime_s": 0.0441092,

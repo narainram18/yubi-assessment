@@ -9,16 +9,16 @@ from pathlib import Path
 
 import pytest
 
-from yubiprice.calendar import load_calendar
-from yubiprice.config import load_registry
-from yubiprice.daycount import accrued_interest, year_fraction
-from yubiprice.errors import (
+from mulya.calendar import load_calendar
+from mulya.config import load_registry
+from mulya.daycount import accrued_interest, year_fraction
+from mulya.errors import (
     InvalidSchedule,
     InvalidTermSheet,
     UnknownCalendar,
     UnknownConvention,
 )
-from yubiprice.schedule import add_months, generate_schedule
+from mulya.schedule import add_months, generate_schedule
 
 
 def test_registry_loads_defaults_and_rejects_unknown(tmp_path: Path) -> None:

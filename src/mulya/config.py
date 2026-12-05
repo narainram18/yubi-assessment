@@ -1,4 +1,4 @@
-"""Convention registry loader for yubiprice.
+"""Convention registry loader for mulya.
 
 Loads day-count, business-day, frequency, calendar, settlement-lag, and
 rounding specifications from ``config/conventions.yaml`` so conventions live
@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from yubiprice.errors import UnknownCalendar, UnknownConvention
+from mulya.errors import UnknownCalendar, UnknownConvention
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "conventions.yaml"
 _DEFAULT_CONFIG_RESOLVED = DEFAULT_CONFIG_PATH.resolve()
@@ -260,9 +260,9 @@ def _load_cached(resolved_path: Path, mtime_ns: int) -> ConventionRegistry:
 
 
 def load_registry(path: Path | str | None = None) -> ConventionRegistry:
-    """Load conventions from ``path``, ``YUBIPRICE_CONFIG``, or ``config/conventions.yaml``."""
+    """Load conventions from ``path``, ``MULYA_CONFIG``, or ``config/conventions.yaml``."""
     if path is None:
-        env_cfg = os.environ.get("YUBIPRICE_CONFIG")
+        env_cfg = os.environ.get("MULYA_CONFIG")
         resolved = Path(env_cfg).resolve() if env_cfg else _DEFAULT_CONFIG_RESOLVED
         mtime_ns = resolved.stat().st_mtime_ns
         return _load_cached(resolved, mtime_ns)

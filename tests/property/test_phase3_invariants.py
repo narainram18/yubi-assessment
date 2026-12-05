@@ -9,10 +9,10 @@ import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from yubiprice.instruments import BondTermSheet
-from yubiprice.reference.engine import DiscountingMethod, build_pricing_terms, price_bond
-from yubiprice.risk import bump_dv01, compute_risk
-from yubiprice.yield_solver import yield_from_price
+from mulya.instruments import BondTermSheet
+from mulya.reference.engine import DiscountingMethod, build_pricing_terms, price_bond
+from mulya.risk import bump_dv01, compute_risk
+from mulya.yield_solver import yield_from_price
 
 ALL_DAY_COUNTS = (
     "30/360 US",

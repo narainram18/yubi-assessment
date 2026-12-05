@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from yubiprice.batch import (
+from mulya.batch import (
     BatchPricingResult,
     BatchYieldResult,
     clear_schedule_cache,
@@ -21,17 +21,17 @@ from yubiprice.batch import (
     term_sheet_key,
     yield_batch,
 )
-from yubiprice.errors import InvalidPriceOrYield, InvalidTermSheet
-from yubiprice.fast.engine import (
+from mulya.errors import InvalidPriceOrYield, InvalidTermSheet
+from mulya.fast.engine import (
     BatchMatrixInputs,
     build_fast_terms,
     pack_batch_matrices,
     price_fast_matrices,
 )
-from yubiprice.instruments import BondTermSheet
-from yubiprice.marketdata import generate_synthetic_bonds
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import compute_risk
+from mulya.instruments import BondTermSheet
+from mulya.marketdata import generate_synthetic_bonds
+from mulya.reference.engine import price_bond
+from mulya.risk import compute_risk
 
 
 def _sample_bond(bond_id: str = "B1", day_count: str = "ACT/ACT ICMA") -> BondTermSheet:
@@ -371,10 +371,10 @@ def test_batch_warm_cache_avoids_repeated_schedule_and_path_resolution(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Warm-cache batch avoids generate_schedule and per-row load_registry/load_calendar."""
-    import yubiprice.fast.engine as fast_eng
-    import yubiprice.instruments as inst_mod
-    from yubiprice.config import load_registry
-    from yubiprice.schedule import generate_schedule
+    import mulya.fast.engine as fast_eng
+    import mulya.instruments as inst_mod
+    from mulya.config import load_registry
+    from mulya.schedule import generate_schedule
 
     reg = load_registry()
     cases = generate_synthetic_bonds(60, seed=31337, registry=reg)

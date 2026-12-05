@@ -15,11 +15,11 @@ from decimal import Decimal
 
 import numpy as np
 
-from yubiprice.config import ConventionRegistry, load_registry
-from yubiprice.elasticity import OrderBookPoint
-from yubiprice.errors import InsufficientMarketData, InvalidPriceOrYield
-from yubiprice.instruments import BondTermSheet, BondType, PrincipalPayment
-from yubiprice.schedule import add_months, generate_schedule
+from mulya.config import ConventionRegistry, load_registry
+from mulya.elasticity import OrderBookPoint
+from mulya.errors import InsufficientMarketData, InvalidPriceOrYield
+from mulya.instruments import BondTermSheet, BondType, PrincipalPayment
+from mulya.schedule import add_months, generate_schedule
 
 _ALL_DAY_COUNTS = (
     "30/360 US",

@@ -1,6 +1,6 @@
 """Authoritative Decimal reference bond pricing engine."""
 
-from yubiprice.reference.engine import (
+from mulya.reference.engine import (
     DiscountingMethod,
     PriceQuote,
     PricingTerms,

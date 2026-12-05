@@ -1,4 +1,4 @@
-"""Shared pytest fixtures and custom marker handling for yubiprice tests."""
+"""Shared pytest fixtures and custom marker handling for mulya tests."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from hypothesis import settings
 
 # Disable Hypothesis 200ms wall-clock deadline so cold imports (e.g. QuantLib)
 # and shared CI runners never fail spuriously on the first example.
-settings.register_profile("yubiprice", deadline=None)
+settings.register_profile("mulya", deadline=None)
 settings.register_profile("stress", deadline=None, max_examples=2000)
-_ACTIVE_HYPOTHESIS_PROFILE = os.environ.get("HYPOTHESIS_PROFILE", "yubiprice")
+_ACTIVE_HYPOTHESIS_PROFILE = os.environ.get("HYPOTHESIS_PROFILE", "mulya")
 settings.load_profile(_ACTIVE_HYPOTHESIS_PROFILE)
 
 

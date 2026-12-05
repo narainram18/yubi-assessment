@@ -1,7 +1,7 @@
 {
   "metadata": {
     "synthetic": true,
-    "generator": "yubiprice.marketdata.generate_synthetic_order_book",
+    "generator": "mulya.marketdata.generate_synthetic_order_book",
     "seed": 20261206,
     "note": "SYNTHETIC primary-issue order book for CLI/API/demo validation only."
   },

@@ -1,4 +1,4 @@
-"""Reproducible benchmark & profiling harness for yubiprice (Phase 8).
+"""Reproducible benchmark & profiling harness for mulya (Phase 8).
 
 Measures scalar latency, batch scaling (1k to 1M), reference-vs-fast speedup
 and parity error, schedule-cache impact, stage time breakdown, cProfile cold/warm
@@ -36,7 +36,7 @@ _SRC_DIR = _REPO_ROOT / "src"
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from yubiprice.batch import (  # noqa: E402
+from mulya.batch import (  # noqa: E402
     BatchPricingResult,
     _coerce_term_sheet_fast,
     _get_or_build_terms,
@@ -48,20 +48,20 @@ from yubiprice.batch import (  # noqa: E402
     price_batch,
     yield_batch,
 )
-from yubiprice.calendar import preload_calendars  # noqa: E402
-from yubiprice.config import ConventionRegistry, load_registry  # noqa: E402
-from yubiprice.fast.engine import (  # noqa: E402
+from mulya.calendar import preload_calendars  # noqa: E402
+from mulya.config import ConventionRegistry, load_registry  # noqa: E402
+from mulya.fast.engine import (  # noqa: E402
     FastTermData,
     build_fast_terms,
     pack_batch_matrices,
     price_fast_matrices,
     solve_yield_fast_batch,
 )
-from yubiprice.instruments import BondTermSheet  # noqa: E402
-from yubiprice.marketdata import SyntheticBondCase, generate_synthetic_bonds  # noqa: E402
-from yubiprice.reference.engine import price_bond  # noqa: E402
-from yubiprice.risk import compute_risk  # noqa: E402
-from yubiprice.yield_solver import yield_from_price  # noqa: E402
+from mulya.instruments import BondTermSheet  # noqa: E402
+from mulya.marketdata import SyntheticBondCase, generate_synthetic_bonds  # noqa: E402
+from mulya.reference.engine import price_bond  # noqa: E402
+from mulya.risk import compute_risk  # noqa: E402
+from mulya.yield_solver import yield_from_price  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -1032,7 +1032,7 @@ def _extract_profile_top(pr: cProfile.Profile) -> dict[str, Any]:
         if "cProfile" in filename or "pstats" in filename:
             continue
         short_file = filename
-        for marker in ("yubiprice", "numpy", "pydantic", "Lib", "lib/"):
+        for marker in ("mulya", "numpy", "pydantic", "Lib", "lib/"):
             idx = filename.find(marker)
             if idx != -1:
                 short_file = filename[idx:]
@@ -1310,7 +1310,7 @@ def _render_markdown(payload: dict[str, Any]) -> str:
     sweep = payload["chunk_sweep"]
 
     lines: list[str] = [
-        f"# yubiprice Benchmark Report ({env['tag']}, mode={ds['mode']})",
+        f"# Mulya Benchmark Report ({env['tag']}, mode={ds['mode']})",
         "",
         "## Environment & Dataset",
         "",
@@ -1716,7 +1716,7 @@ def run_benchmark(
 
 
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run yubiprice Phase 8 benchmarks.")
+    parser = argparse.ArgumentParser(description="Run Mulya Phase 8 benchmarks.")
     parser.add_argument(
         "--quick",
         action="store_true",

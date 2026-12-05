@@ -9,10 +9,10 @@ import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from yubiprice.curve import ZeroCurve, ZeroCurveNode, price_from_curve, z_spread_from_price
-from yubiprice.instruments import BondTermSheet, OptionScheduleItem
-from yubiprice.optionality import yield_to_worst
-from yubiprice.reference.engine import DiscountingMethod, build_pricing_terms
+from mulya.curve import ZeroCurve, ZeroCurveNode, price_from_curve, z_spread_from_price
+from mulya.instruments import BondTermSheet, OptionScheduleItem
+from mulya.optionality import yield_to_worst
+from mulya.reference.engine import DiscountingMethod, build_pricing_terms
 
 ALL_DAY_COUNTS = (
     "30/360 US",

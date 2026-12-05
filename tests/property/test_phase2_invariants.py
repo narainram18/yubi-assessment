@@ -10,12 +10,12 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from yubiprice.cashflows import generate_cashflows
-from yubiprice.config import load_registry
-from yubiprice.daycount import year_fraction
-from yubiprice.instruments import BondTermSheet, PrincipalPayment
-from yubiprice.reference.engine import price_bond
-from yubiprice.schedule import add_months, generate_schedule
+from mulya.cashflows import generate_cashflows
+from mulya.config import load_registry
+from mulya.daycount import year_fraction
+from mulya.instruments import BondTermSheet, PrincipalPayment
+from mulya.reference.engine import price_bond
+from mulya.schedule import add_months, generate_schedule
 
 ALL_DAY_COUNTS = (
     "30/360 US",

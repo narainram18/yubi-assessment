@@ -1,4 +1,4 @@
-# yubiprice Benchmark Report (docker, mode=full_capped_100000)
+# Mulya Benchmark Report (docker, mode=full_capped_100000)
 
 ## Environment & Dataset
 
@@ -65,17 +65,17 @@
 
 | Rank | Function | Location | Calls | Self (s) | Self (%) | Cum (%) |
 |---:|---|---|---:|---:|---:|---:|
-| 1 | `build_fast_terms` | `yubiprice/fast/engine.py:147` | 100,000 | 3.9099 | 9.35% | 105.02% |
-| 2 | `generate_schedule` | `yubiprice/schedule.py:143` | 80,000 | 3.8921 | 9.31% | 62.25% |
+| 1 | `build_fast_terms` | `mulya/fast/engine.py:147` | 100,000 | 3.9099 | 9.35% | 105.02% |
+| 2 | `generate_schedule` | `mulya/schedule.py:143` | 80,000 | 3.8921 | 9.31% | 62.25% |
 | 3 | `weekday` | `lib/python3.12/calendar.py:156` | 4,324,850 | 3.4066 | 8.15% | 14.84% |
 
 **Top 3 cumulative sub-calls (excluding top-level `price_batch`):**
 
 | Rank | Function | Location | Calls | Cum (s) | Cum (%) |
 |---:|---|---|---:|---:|---:|
-| 1 | `_get_or_build_terms` | `yubiprice/batch.py:297` | 100,000 | 44.4134 | 106.23% |
-| 2 | `build_fast_terms` | `yubiprice/fast/engine.py:147` | 100,000 | 43.9069 | 105.02% |
-| 3 | `generate_schedule` | `yubiprice/schedule.py:143` | 80,000 | 26.0243 | 62.25% |
+| 1 | `_get_or_build_terms` | `mulya/batch.py:297` | 100,000 | 44.4134 | 106.23% |
+| 2 | `build_fast_terms` | `mulya/fast/engine.py:147` | 100,000 | 43.9069 | 105.02% |
+| 3 | `generate_schedule` | `mulya/schedule.py:143` | 80,000 | 26.0243 | 62.25% |
 
 ### Warm (`use_cache=True`) — Total profiled time: 2.0647s
 
@@ -83,17 +83,17 @@
 
 | Rank | Function | Location | Calls | Self (s) | Self (%) | Cum (%) |
 |---:|---|---|---:|---:|---:|---:|
-| 1 | `price_fast_matrices` | `yubiprice/fast/engine.py:431` | 2 | 0.6088 | 29.49% | 31.11% |
-| 2 | `pack_batch_matrices` | `yubiprice/fast/engine.py:329` | 2 | 0.3685 | 17.85% | 19.82% |
-| 3 | `price_batch` | `yubiprice/batch.py:351` | 1 | 0.2029 | 9.83% | 100.00% |
+| 1 | `price_fast_matrices` | `mulya/fast/engine.py:431` | 2 | 0.6088 | 29.49% | 31.11% |
+| 2 | `pack_batch_matrices` | `mulya/fast/engine.py:329` | 2 | 0.3685 | 17.85% | 19.82% |
+| 3 | `price_batch` | `mulya/batch.py:351` | 1 | 0.2029 | 9.83% | 100.00% |
 
 **Top 3 cumulative sub-calls (excluding top-level `price_batch`):**
 
 | Rank | Function | Location | Calls | Cum (s) | Cum (%) |
 |---:|---|---|---:|---:|---:|
-| 1 | `price_fast_matrices` | `yubiprice/fast/engine.py:431` | 2 | 0.6423 | 31.11% |
-| 2 | `_get_or_build_terms` | `yubiprice/batch.py:297` | 100,000 | 0.5013 | 24.28% |
-| 3 | `pack_batch_matrices` | `yubiprice/fast/engine.py:329` | 2 | 0.4092 | 19.82% |
+| 1 | `price_fast_matrices` | `mulya/fast/engine.py:431` | 2 | 0.6423 | 31.11% |
+| 2 | `_get_or_build_terms` | `mulya/batch.py:297` | 100,000 | 0.5013 | 24.28% |
+| 3 | `pack_batch_matrices` | `mulya/fast/engine.py:329` | 2 | 0.4092 | 19.82% |
 
 ## Chunk-Size Sweep at N = 100,000
 

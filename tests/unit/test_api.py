@@ -11,11 +11,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from yubiprice.api import MAX_BATCH_SIZE, app
-from yubiprice.instruments import BondTermSheet
-from yubiprice.reference.engine import price_bond
-from yubiprice.risk import compute_risk
-from yubiprice.yield_solver import yield_from_price
+from mulya.api import MAX_BATCH_SIZE, app
+from mulya.instruments import BondTermSheet
+from mulya.reference.engine import price_bond
+from mulya.risk import compute_risk
+from mulya.yield_solver import yield_from_price
 
 client = TestClient(app)
 
@@ -143,7 +143,7 @@ def test_api_batch_isolation_size_limit_and_elasticity(repo_root: Path) -> None:
 
 @pytest.mark.container
 def test_api_typed_errors_malformed_json_and_nan_rejection(repo_root: Path) -> None:
-    """Every YubiPriceError maps cleanly to 422; malformed/NaN payloads never 500 or leak NaN."""
+    """Every MulyaError maps cleanly to 422; malformed/NaN payloads never 500 or leak NaN."""
     bond_dict = _sample_bond_dict(repo_root)
 
     # SettlementAfterMaturity

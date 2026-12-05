@@ -1,1 +1,1 @@
-"""Test suite for yubiprice."""
+"""Test suite for mulya."""
